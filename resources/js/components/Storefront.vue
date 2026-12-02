@@ -254,7 +254,7 @@ function handleImageError(event) {
                     <a class="whitespace-nowrap transition hover:text-[#D9B879]" href="#gifts">Gifts</a>
                     <a class="whitespace-nowrap transition hover:text-[#D9B879]" href="#services">Experiences</a>
                     <a class="whitespace-nowrap transition hover:text-[#D9B879]" href="#occasions">Occasions</a>
-                    <a class="whitespace-nowrap transition hover:text-[#D9B879]" :href="sellersUrl">Makers</a>
+                    <a class="whitespace-nowrap transition hover:text-[#D9B879]" :href="sellersUrl">Our sellers</a>
                     <a class="whitespace-nowrap transition hover:text-[#D9B879]" href="#sellers">Sell with us</a>
                 </nav>
 
