@@ -7,6 +7,7 @@ use App\MarketplaceListingStatus;
 use App\MarketplaceListingType;
 use App\Models\CustomerCart;
 use App\Models\MarketplaceListing;
+use App\Models\User;
 use App\SellerApplicationStatus;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -17,9 +18,9 @@ class CartItemController extends Controller
 {
     public function store(Request $request, MarketplaceListing $listing): RedirectResponse|JsonResponse
     {
-        $this->ensurePurchasable($listing);
+        $this->ensurePurchasable($listing, $request->user());
 
-        if ($request->user()?->hasRole('customer')) {
+        if ($request->user()?->canShop()) {
             $cart = $request->user()->customerCart()->firstOrCreate();
 
             DB::transaction(function () use ($cart, $listing): void {
@@ -70,12 +71,12 @@ class CartItemController extends Controller
 
     public function update(Request $request, MarketplaceListing $listing): RedirectResponse|JsonResponse
     {
-        $this->ensurePurchasable($listing);
+        $this->ensurePurchasable($listing, $request->user());
         $validated = $request->validate([
             'quantity' => ['required', 'integer', 'min:1', 'max:'.($listing->type === MarketplaceListingType::Product ? $listing->stock_quantity : 1)],
         ]);
 
-        if ($request->user()?->hasRole('customer')) {
+        if ($request->user()?->canShop()) {
             $cart = $request->user()->customerCart()->firstOrFail();
             $cartItem = $cart->items()->where('marketplace_listing_id', $listing->id)->firstOrFail();
             $cartItem->update(['quantity' => $validated['quantity']]);
@@ -99,7 +100,7 @@ class CartItemController extends Controller
 
     public function destroy(Request $request, MarketplaceListing $listing): RedirectResponse|JsonResponse
     {
-        if ($request->user()?->hasRole('customer')) {
+        if ($request->user()?->canShop()) {
             $cart = $request->user()->customerCart()->firstOrFail();
             $cart->items()->where('marketplace_listing_id', $listing->id)->firstOrFail()->delete();
         } else {
@@ -119,7 +120,7 @@ class CartItemController extends Controller
         return back()->with('status', 'Item removed from your shopping bag.');
     }
 
-    private function ensurePurchasable(MarketplaceListing $listing): void
+    private function ensurePurchasable(MarketplaceListing $listing, ?User $buyer): void
     {
         $listing->loadMissing('sellerProfile');
         abort_unless(
@@ -127,12 +128,13 @@ class CartItemController extends Controller
                 && $listing->sellerProfile?->status === SellerApplicationStatus::Approved,
             404,
         );
+        abort_if($buyer?->sellerProfile?->is($listing->sellerProfile) ?? false, 403, 'You cannot purchase your own listing.');
         abort_if($listing->type === MarketplaceListingType::Product && $listing->stock_quantity < 1, 409);
     }
 
     private function cartCount(Request $request): int
     {
-        if ($request->user()?->hasRole('customer')) {
+        if ($request->user()?->canShop()) {
             return (int) ($request->user()->customerCart?->items()->sum('quantity') ?? 0);
         }
 

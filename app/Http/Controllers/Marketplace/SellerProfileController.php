@@ -62,7 +62,7 @@ class SellerProfileController extends Controller
         if ($customer?->sellerProfile?->is($sellerProfile)) {
             $listings = $listings->reject(fn (MarketplaceListing $listing): bool => $listing->seller_profile_id === $sellerProfile->id)->values();
         }
-        $isCustomer = $customer?->hasRole('customer') ?? false;
+        $isCustomer = $customer?->canShop() ?? false;
         $isFollowing = $isCustomer && $customer->followedSellers()->whereKey($sellerProfile->id)->exists();
         $wishlistedListingIds = $isCustomer
             ? ($customer->customerWishlist?->items()->pluck('marketplace_listing_id')->map(fn ($id): int => (int) $id)->all() ?? [])

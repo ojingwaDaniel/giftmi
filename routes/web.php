@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\MarketplaceTaxonomyController;
 use App\Http\Controllers\Admin\CustomerController as AdminCustomerController;
 use App\Http\Controllers\Admin\SellerManagementController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\SellerApplicationController;
 use App\Http\Controllers\Seller\DashboardController as SellerDashboardController;
@@ -147,13 +148,13 @@ Route::get('/', function () {
                         ? route('seller.dashboard')
                         : route('customer.dashboard')))
                 : route('login'),
-            'canShop' => auth()->user()?->hasRole('customer') ?? false,
-            'wishlistUrl' => auth()->user()?->hasRole('customer') ? route('customer.dashboard').'#wishlist' : route('login'),
-            'wishlistCount' => auth()->user()?->hasRole('customer') ? (int) (auth()->user()->customerWishlist?->items()->count() ?? 0) : 0,
-            'wishlistedListingIds' => auth()->user()?->hasRole('customer') ? (auth()->user()->customerWishlist?->items()->pluck('marketplace_listing_id')->map(fn ($id): int => (int) $id)->all() ?? []) : [],
-            'followedSellerIds' => auth()->user()?->hasRole('customer') ? auth()->user()->followedSellers()->pluck('seller_profiles.id')->map(fn ($id): int => (int) $id)->all() : [],
+            'canShop' => auth()->user()?->canShop() ?? false,
+            'wishlistUrl' => auth()->user()?->canShop() ? route('customer.dashboard').'#wishlist' : route('login'),
+            'wishlistCount' => auth()->user()?->canShop() ? (int) (auth()->user()->customerWishlist?->items()->count() ?? 0) : 0,
+            'wishlistedListingIds' => auth()->user()?->canShop() ? (auth()->user()->customerWishlist?->items()->pluck('marketplace_listing_id')->map(fn ($id): int => (int) $id)->all() ?? []) : [],
+            'followedSellerIds' => auth()->user()?->canShop() ? auth()->user()->followedSellers()->pluck('seller_profiles.id')->map(fn ($id): int => (int) $id)->all() : [],
             'cartUrl' => route('cart.index'),
-            'cartCount' => auth()->user()?->hasRole('customer')
+            'cartCount' => auth()->user()?->canShop()
                 ? (int) (auth()->user()->customerCart?->items()->sum('quantity') ?? 0)
                 : (is_array(session('guest_cart')) ? array_sum(session('guest_cart', [])) : 0),
             'statusMessage' => session('status'),
@@ -192,6 +193,8 @@ Route::middleware('guest')->group(function (): void {
     Route::post('/register', [RegisteredUserController::class, 'store'])->name('register.store');
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
     Route::post('/login', [AuthenticatedSessionController::class, 'store'])->name('login.store');
+    Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])->name('auth.google.redirect');
+    Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
 });
 
 Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
@@ -201,7 +204,7 @@ Route::get('/cart', [ShoppingCartController::class, 'index'])->name('cart.index'
 Route::get('/checkout', CheckoutController::class)->name('checkout');
 Route::post('/checkout', [CheckoutController::class, 'place'])->middleware('auth')->name('checkout.place');
 Route::get('/checkout/paystack/callback', [CheckoutController::class, 'callback'])->middleware('auth')->name('checkout.callback');
-Route::get('/customer/orders/{order}/continue', [CheckoutController::class, 'continueOrder'])->middleware(['auth', 'role:customer'])->name('customer.orders.continue');
+Route::get('/customer/orders/{order}/continue', [CheckoutController::class, 'continueOrder'])->middleware(['auth', 'role:customer,seller'])->name('customer.orders.continue');
 Route::post('/webhooks/paystack', [CheckoutController::class, 'webhook'])->name('webhooks.paystack');
 Route::post('/cart/{listing}', [CartItemController::class, 'store'])->name('customer.cart.store');
 Route::patch('/cart/{listing}', [CartItemController::class, 'update'])->name('customer.cart.update');
@@ -230,26 +233,26 @@ Route::middleware('auth')->group(function (): void {
         ->name('seller.application.store');
 
     Route::get('/customer/dashboard', CustomerDashboardController::class)
-        ->middleware('role:customer')
+        ->middleware('role:customer,seller')
         ->name('customer.dashboard');
     Route::post('/customer/wishlist/{listing}', [WishlistItemController::class, 'store'])
-        ->middleware('role:customer')
+        ->middleware('role:customer,seller')
         ->name('customer.wishlist.store');
     Route::delete('/customer/wishlist/{listing}', [WishlistItemController::class, 'destroy'])
-        ->middleware('role:customer')
+        ->middleware('role:customer,seller')
         ->name('customer.wishlist.destroy');
-    Route::post('/customer/sellers/{sellerProfile}/follow', [SellerFollowController::class, 'store'])->middleware('role:customer')->name('customer.sellers.follow');
-    Route::delete('/customer/sellers/{sellerProfile}/follow', [SellerFollowController::class, 'destroy'])->middleware('role:customer')->name('customer.sellers.unfollow');
-    Route::post('/customer/order-items/{orderItem}/review', [MarketplaceReviewController::class, 'store'])->middleware('role:customer')->name('customer.reviews.store');
-    Route::post('/customer/seller-orders/{sellerOrder}/report', [SellerReportController::class, 'store'])->middleware(['role:customer', 'throttle:5,60'])->name('customer.seller-reports.store');
+    Route::post('/customer/sellers/{sellerProfile}/follow', [SellerFollowController::class, 'store'])->middleware('role:customer,seller')->name('customer.sellers.follow');
+    Route::delete('/customer/sellers/{sellerProfile}/follow', [SellerFollowController::class, 'destroy'])->middleware('role:customer,seller')->name('customer.sellers.unfollow');
+    Route::post('/customer/order-items/{orderItem}/review', [MarketplaceReviewController::class, 'store'])->middleware('role:customer,seller')->name('customer.reviews.store');
+    Route::post('/customer/seller-orders/{sellerOrder}/report', [SellerReportController::class, 'store'])->middleware(['role:customer,seller', 'throttle:5,60'])->name('customer.seller-reports.store');
     Route::get('/customer/orders/{order}/receipt', [OrderReceiptController::class, 'show'])
-        ->middleware('role:customer')->name('customer.orders.receipt');
+        ->middleware('role:customer,seller')->name('customer.orders.receipt');
     Route::get('/customer/orders/{order}/receipt/download', [OrderReceiptController::class, 'download'])
-        ->middleware('role:customer')->name('customer.orders.receipt.download');
+        ->middleware('role:customer,seller')->name('customer.orders.receipt.download');
     Route::post('/customer/seller-orders/{sellerOrder}/confirm-delivery', [OrderReceiptController::class, 'confirmDelivery'])
-        ->middleware('role:customer')->name('customer.orders.confirm-delivery');
+        ->middleware('role:customer,seller')->name('customer.orders.confirm-delivery');
     Route::post('/customer/support', [CustomerSupportTicketController::class, 'store'])
-        ->middleware('role:customer')->name('customer.support.store');
+        ->middleware('role:customer,seller')->name('customer.support.store');
 });
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:administrator,super_administrator'])->group(function (): void {

@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password', 'phone', 'address_line_1', 'address_line_2', 'city', 'state', 'postal_code', 'country'])]
+#[Fillable(['name', 'email', 'password', 'google_id', 'phone', 'address_line_1', 'address_line_2', 'city', 'state', 'postal_code', 'country'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -57,6 +57,11 @@ class User extends Authenticatable
     public function hasRole(string $role): bool
     {
         return $this->roles()->where('name', $role)->exists();
+    }
+
+    public function canShop(): bool
+    {
+        return $this->hasRole('customer') || $this->hasRole('seller');
     }
 
     public function hasPermission(string $permission): bool

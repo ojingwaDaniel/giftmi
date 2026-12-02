@@ -24,7 +24,7 @@ class SellerApplicationDecisionController extends Controller
                 'reviewed_at' => now(),
                 'review_notes' => $request->validated('review_notes'),
             ]);
-            $sellerProfile->verificationDocuments()->update([
+            $sellerProfile->verificationDocuments()->where('status', 'pending')->update([
                 'status' => 'approved',
                 'reviewed_by' => $request->user()->id,
                 'reviewed_at' => now(),
@@ -53,7 +53,7 @@ class SellerApplicationDecisionController extends Controller
                 'reviewed_at' => now(),
                 'review_notes' => $request->validated('review_notes'),
             ]);
-            $sellerProfile->verificationDocuments()->update([
+            $sellerProfile->verificationDocuments()->where('status', 'pending')->update([
                 'status' => 'rejected',
                 'reviewed_by' => $request->user()->id,
                 'reviewed_at' => now(),

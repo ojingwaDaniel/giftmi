@@ -10,6 +10,7 @@ const navigation = computed(() => [
     { label: 'Overview', key: 'dashboard', href: props.page.dashboardUrl, mark: '◫' },
     ...(props.page.isSellerApproved ? [{ label: 'Your listings', key: 'listings', href: props.page.listingIndexUrl, mark: '◇' }] : []),
     ...(props.page.isSellerApproved ? [{ label: 'Orders', key: 'orders', href: props.page.ordersUrl, mark: '▤', badge: props.page.newOrdersCount ? `${props.page.newOrdersCount} new ${props.page.newOrdersCount === 1 ? 'order' : 'orders'}` : null }] : []),
+    { label: 'My purchases', key: 'purchases', href: props.page.customerOrdersUrl || '/customer/dashboard#orders', mark: '↙' },
     ...(props.page.isSellerApproved ? [{ label: 'Payouts', key: 'payouts', href: props.page.payoutUrl, mark: '₦' }] : []),
     { label: 'Seller application', key: 'application', href: props.page.applicationUrl, mark: '◎' },
 ]);

@@ -27,6 +27,7 @@ if (sellerDashboardRoot) {
         logoutUrl: sellerDashboardRoot.dataset.logoutUrl,
         logoUrl: sellerDashboardRoot.dataset.logoUrl,
         dashboardUrl: sellerDashboardRoot.dataset.dashboardUrl,
+        customerOrdersUrl: sellerDashboardRoot.dataset.customerOrdersUrl,
         listingIndexUrl: sellerDashboardRoot.dataset.listingIndexUrl,
         ordersUrl: sellerDashboardRoot.dataset.ordersUrl,
         payoutUrl: sellerDashboardRoot.dataset.payoutUrl,

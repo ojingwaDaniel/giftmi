@@ -17,6 +17,7 @@ const props = defineProps({
     feedbackUrl: { type: String, default: '' },
     statusMessage: { type: String, default: '' },
     dashboardUrl: { type: String, required: true },
+    customerOrdersUrl: { type: String, required: true },
     applicationUrl: { type: String, required: true },
     applicationStatus: { type: String, required: true },
     listingCount: { type: Number, required: true },
@@ -29,7 +30,7 @@ const isSellerApproved = computed(() => props.applicationStatus === 'approved');
 const isSellerRejected = computed(() => props.applicationStatus === 'rejected');
 const isSellerSuspended = computed(() => props.applicationStatus === 'suspended');
 const applicationStatusMessage = computed(() => {
-    if (isSellerRejected.value) return 'Giftmi has reviewed and rejected your application. Open Seller application to read the review notes and contact Giftmi support for next steps. Seller tools remain locked.';
+    if (isSellerRejected.value) return 'Giftmi reviewed your application and asked for changes. Read the feedback in Seller application, update your details, and resubmit. Seller tools stay locked during review.';
     if (isSellerSuspended.value) return 'Your seller account is suspended, so seller tools are locked. Please contact Giftmi support for next steps.';
     return 'Your application is with our team for review. Your dashboard and application status will stay available here while seller tools remain locked.';
 });
@@ -43,6 +44,7 @@ const workspacePage = {
     logoutUrl: props.logoutUrl,
     logoUrl: props.logoUrl,
     dashboardUrl: props.dashboardUrl,
+    customerOrdersUrl: props.customerOrdersUrl,
     listingIndexUrl: props.listingIndexUrl,
     ordersUrl: props.ordersUrl,
     payoutUrl: props.payoutUrl,
@@ -104,7 +106,7 @@ const upcoming = computed(() => [
                     <h2 class="mt-4 max-w-xl font-serif text-3xl leading-tight sm:text-4xl">{{ hasPublishedListings ? 'Your first listing is live.' : hasListings ? 'Your collection is taking shape.' : 'Let’s make your first listing something worth finding.' }}</h2>
                     <p class="mt-4 max-w-lg text-sm leading-7 text-[#FAF7EF]/75">{{ isSellerApproved ? 'Manage the products and services you offer. Our team reviews submitted changes before they appear in the marketplace.' : 'Your dashboard is ready. Seller tools unlock after your application is approved.' }}</p>
                     <a v-if="isSellerApproved" :href="listingIndexUrl" class="mt-7 inline-flex items-center gap-2 rounded-full bg-[#D9B879] px-5 py-3 text-sm font-semibold text-[#183E35] transition hover:bg-[#E7C98F]">Manage your listings <span aria-hidden="true">→</span></a>
-                    <a v-else :href="applicationUrl" class="mt-7 inline-flex items-center gap-2 rounded-full bg-[#D9B879] px-5 py-3 text-sm font-semibold text-[#183E35] transition hover:bg-[#E7C98F]">View application <span aria-hidden="true">→</span></a>
+                    <a v-else :href="applicationUrl" class="mt-7 inline-flex items-center gap-2 rounded-full bg-[#D9B879] px-5 py-3 text-sm font-semibold text-[#183E35] transition hover:bg-[#E7C98F]">{{ isSellerRejected ? 'Review feedback & reapply' : 'View application' }} <span aria-hidden="true">→</span></a>
                 </div>
 
                 <aside class="rounded-[1.75rem] border border-[#E7E0D2] bg-white p-7 sm:p-8">

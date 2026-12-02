@@ -30,7 +30,7 @@
                 @forelse ($verificationDocuments as $file)
                     <article class="mt-5 overflow-hidden rounded-2xl border border-[#e9e4da] bg-[#fcfbf8]">
                         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#e9e4da] px-4 py-3">
-                            <div><h3 class="text-sm font-semibold text-[#183b32]">{{ str($file['document']->document_type)->replace('_', ' ')->headline() }}</h3><p class="mt-1 text-[10px] uppercase tracking-wide text-[#89928b]">{{ $file['mimeType'] }}</p></div>
+                            <div><h3 class="text-sm font-semibold text-[#183b32]">{{ str($file['document']->document_type)->replace('_', ' ')->headline() }}</h3><p class="mt-1 text-[10px] uppercase tracking-wide text-[#89928b]">{{ $file['mimeType'] }} · {{ $file['statusLabel'] }}</p></div>
                             <a class="rounded-full border border-[#d9ded5] bg-white px-3 py-2 text-xs font-semibold text-[#315c4d] hover:border-[#315c4d]" href="{{ $file['downloadUrl'] }}">Download ↓</a>
                         </div>
                         @if (str_starts_with($file['mimeType'], 'image/'))

@@ -10,6 +10,7 @@
             <a href="{{ $dashboardUrl }}" class="rounded-xl px-3 py-3 text-white/65 hover:bg-white/5 hover:text-white">◫　Overview</a>
             <a href="{{ $listingUrl }}" class="rounded-xl px-3 py-3 text-white/65 hover:bg-white/5 hover:text-white">◇　Your listings</a>
             <a href="{{ $ordersUrl }}" class="rounded-xl bg-white/10 px-3 py-3 font-semibold text-white">▤　Orders</a>
+            <a href="{{ route('customer.dashboard') }}#orders" class="rounded-xl px-3 py-3 text-white/65 hover:bg-white/5 hover:text-white">My purchases ↗</a>
             <a href="{{ $payoutUrl }}" class="rounded-xl px-3 py-3 text-white/65 hover:bg-white/5 hover:text-white">₦　Payouts</a>
         </nav>
         <div class="mt-auto hidden border-t border-white/10 px-5 py-5 lg:block"><a href="{{ $homeUrl }}" class="text-xs text-white/55">View marketplace ↗</a><form class="mt-4" method="post" action="{{ $logoutUrl }}">@csrf<button class="text-xs font-semibold text-white/75" type="submit">Sign out →</button></form></div>

@@ -61,6 +61,7 @@ class MarketplaceListingController extends Controller
                 'importUrl' => route('seller.listings.import'),
                 'templateUrl' => route('seller.listings.import-template'),
                 'dashboardUrl' => route('seller.dashboard'),
+                'customerOrdersUrl' => route('customer.dashboard').'#orders',
                 'listingIndexUrl' => route('seller.listings.index'),
                 'ordersUrl' => route('seller.orders.index'),
                 'payoutUrl' => route('seller.payouts.index'),
@@ -102,6 +103,7 @@ class MarketplaceListingController extends Controller
             'page' => [
                 'mode' => 'import',
                 'dashboardUrl' => route('seller.dashboard'),
+                'customerOrdersUrl' => route('customer.dashboard').'#orders',
                 'listingIndexUrl' => route('seller.listings.index'),
                 'applicationUrl' => route('seller.application.create'),
                 'ordersUrl' => route('seller.orders.index'),
@@ -429,6 +431,7 @@ class MarketplaceListingController extends Controller
                 'applicationUrl' => route('seller.application.create'),
                 'isSellerApproved' => true,
                 'dashboardUrl' => route('seller.dashboard'),
+                'customerOrdersUrl' => route('customer.dashboard').'#orders',
                 'homeUrl' => route('home'),
                 'logoutUrl' => route('logout'),
                 'logoUrl' => asset('images/giftmi-wordmark.svg'),

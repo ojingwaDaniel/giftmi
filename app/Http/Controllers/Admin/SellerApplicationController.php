@@ -28,11 +28,18 @@ class SellerApplicationController extends Controller
     public function show(SellerProfile $sellerProfile): View
     {
         Gate::authorize('view', $sellerProfile);
-        $sellerProfile->load(['user:id,name,email', 'verificationDocuments']);
+        $sellerProfile->load('user:id,name,email');
 
-        $verificationDocuments = $sellerProfile->verificationDocuments->map(fn (SellerVerificationDocument $document): array => [
+        $verificationDocuments = $sellerProfile->verificationDocuments()->latest()->get()->map(fn (SellerVerificationDocument $document): array => [
             'document' => $document,
             'mimeType' => Storage::disk('local')->mimeType($document->file_path) ?? 'application/octet-stream',
+            'statusLabel' => match ($document->status) {
+                'pending' => 'Current submission',
+                'rejected' => 'Rejected in previous review',
+                'superseded' => 'Replaced with a newer file',
+                'approved' => 'Approved previously',
+                default => str($document->status)->headline()->toString(),
+            },
             'previewUrl' => route('admin.seller-applications.documents.preview', [$sellerProfile, $document]),
             'downloadUrl' => route('admin.seller-applications.documents.download', [$sellerProfile, $document]),
         ]);

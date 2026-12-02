@@ -3,8 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\SellerApplicationRequest;
-use App\Models\SellerProfile;
 use App\Models\MarketplaceCategory;
+use App\Models\SellerProfile;
+use App\SellerApplicationStatus;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -19,13 +20,14 @@ class SellerApplicationController extends Controller
     {
         $existingApplication = auth()->user()->sellerProfile;
 
-        if ($existingApplication) {
+        if ($existingApplication && $existingApplication->status !== SellerApplicationStatus::Rejected) {
             return view('seller.application.status', ['sellerProfile' => $existingApplication]);
         }
 
         Gate::authorize('create', SellerProfile::class);
 
         return view('seller.application.create', [
+            'sellerProfile' => $existingApplication,
             'businessCategories' => MarketplaceCategory::query()
                 ->where('is_active', true)
                 ->whereIn('category_type', ['seller', 'both'])
@@ -38,14 +40,15 @@ class SellerApplicationController extends Controller
     public function store(SellerApplicationRequest $request): RedirectResponse
     {
         $storedPaths = [];
+        $isReapplication = false;
 
         try {
-            DB::transaction(function () use ($request, &$storedPaths): void {
-                $brandAssetPaths = [];
+            DB::transaction(function () use ($request, &$storedPaths, &$isReapplication): void {
                 $attributes = $request->safe()->only([
                     'business_name', 'business_description', 'business_category', 'business_type',
                     'business_address', 'business_phone', 'business_registration_number',
                 ]);
+                $brandAssetPaths = [];
 
                 foreach (['business_logo', 'business_banner'] as $imageField) {
                     if ($request->hasFile($imageField)) {
@@ -60,16 +63,44 @@ class SellerApplicationController extends Controller
                     }
                 }
 
-                $sellerProfile = $request->user()->sellerProfile()->create($attributes);
+                $sellerProfile = $request->user()->sellerProfile()->lockForUpdate()->first();
+
+                if ($sellerProfile) {
+                    abort_unless($sellerProfile->status === SellerApplicationStatus::Rejected, 409);
+                    $isReapplication = true;
+                    $sellerProfile->update([
+                        ...$attributes,
+                        'status' => SellerApplicationStatus::Pending,
+                        'reviewed_by' => null,
+                        'reviewed_at' => null,
+                        'review_notes' => null,
+                    ]);
+                } else {
+                    $sellerProfile = $request->user()->sellerProfile()->create($attributes);
+                }
 
                 foreach ($brandAssetPaths as $imageField => $path) {
+                    if ($isReapplication) {
+                        $sellerProfile->verificationDocuments()
+                            ->where('document_type', $imageField)
+                            ->update(['status' => 'superseded']);
+                    }
+
                     $sellerProfile->verificationDocuments()->create([
                         'document_type' => $imageField,
                         'file_path' => $path,
                     ]);
                 }
 
-                foreach ($request->file('verification_documents', []) as $document) {
+                $verificationDocuments = $request->file('verification_documents') ?? [];
+
+                if ($isReapplication && count($verificationDocuments)) {
+                    $sellerProfile->verificationDocuments()
+                        ->where('document_type', 'business_verification')
+                        ->update(['status' => 'superseded']);
+                }
+
+                foreach ($verificationDocuments as $document) {
                     $path = $document->store('seller-applications/documents', 'local');
                     if ($path === false) {
                         throw new RuntimeException('A seller verification document could not be stored.');
@@ -87,7 +118,8 @@ class SellerApplicationController extends Controller
             throw $exception;
         }
 
-        return redirect()->route('seller.dashboard')
-            ->with('status', 'Your seller application has been submitted for review.');
+        return redirect()->route('seller.dashboard')->with('status', $isReapplication
+            ? 'Your updated seller application has been resubmitted for review.'
+            : 'Your seller application has been submitted for review.');
     }
 }

@@ -20,7 +20,13 @@ class SellerProfilePolicy
 
     public function create(User $user): bool
     {
-        return $user->hasRole('customer') && ! $user->sellerProfile()->exists();
+        if (! $user->canShop()) {
+            return false;
+        }
+
+        $sellerProfile = $user->sellerProfile()->first();
+
+        return ! $sellerProfile || $sellerProfile->status === SellerApplicationStatus::Rejected;
     }
 
     public function review(User $user, SellerProfile $sellerProfile): bool

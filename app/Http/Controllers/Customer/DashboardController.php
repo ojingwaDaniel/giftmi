@@ -7,6 +7,7 @@ use App\MarketplaceListingStatus;
 use App\Models\CustomerCartItem;
 use App\Models\CustomerWishlistItem;
 use App\Models\SupportTicket;
+use App\SellerApplicationStatus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
@@ -16,6 +17,7 @@ class DashboardController extends Controller
     public function __invoke(Request $request): View
     {
         $user = $request->user();
+        $sellerProfile = $user->sellerProfile;
         $cartItems = $user->customerCart?->items()->with('listing.sellerProfile')->get() ?? collect();
         $wishlistItems = $user->customerWishlist?->items()->with('listing.sellerProfile')->get() ?? collect();
         $orders = $user->orders()->with(['items.review', 'items.sellerOrder', 'sellerOrders.sellerProfile', 'sellerOrders.items'])->latest('placed_at')->limit(10)->get();
@@ -35,6 +37,16 @@ class DashboardController extends Controller
                 'checkoutUrl' => route('checkout'),
                 'logoutUrl' => route('logout'),
                 'dashboardUrl' => route('customer.dashboard'),
+                'sellerPortalUrl' => $sellerProfile?->status === SellerApplicationStatus::Approved
+                    ? route('seller.dashboard')
+                    : route('seller.application.create'),
+                'sellerPortalLabel' => match ($sellerProfile?->status) {
+                    SellerApplicationStatus::Approved => 'Seller studio',
+                    SellerApplicationStatus::Pending => 'Seller application',
+                    SellerApplicationStatus::Rejected => 'Reapply as a seller',
+                    SellerApplicationStatus::Suspended => 'Seller access',
+                    default => 'Become a seller',
+                },
                 'supportStoreUrl' => route('customer.support.store'),
                 'statusMessage' => session('status'),
                 'cartItems' => $cartItems->map(fn (CustomerCartItem $item): array => [

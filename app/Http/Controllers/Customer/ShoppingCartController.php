@@ -19,7 +19,7 @@ class ShoppingCartController extends Controller
     {
         $user = $request->user();
 
-        if ($user?->hasRole('customer')) {
+        if ($user?->canShop()) {
             $cartItems = $user->customerCart?->items()
                 ->with(['listing.sellerProfile', 'listing.categoryRecord'])
                 ->get() ?? collect();
@@ -52,7 +52,7 @@ class ShoppingCartController extends Controller
                 'items' => $items,
                 'itemCount' => $items->sum('quantity'),
                 'subtotal' => $items->sum(fn (array $item): float => $item['price'] * $item['quantity']),
-                'isCustomerAccount' => $user?->hasRole('customer') ?? false,
+                'isCustomerAccount' => $user?->canShop() ?? false,
                 'homeUrl' => route('home'),
                 'checkoutUrl' => route('checkout'),
                 'csrfToken' => csrf_token(),

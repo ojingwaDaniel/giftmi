@@ -22,7 +22,7 @@ class AuthenticatedSessionController extends Controller
         $request->session()->regenerate();
 
         $user = $request->user();
-        if ($user->hasRole('customer')) {
+        if ($user->canShop()) {
             $customerCartService->mergeGuestCart($request, $user);
         }
 

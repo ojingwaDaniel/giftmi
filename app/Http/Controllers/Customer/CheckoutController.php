@@ -36,7 +36,7 @@ class CheckoutController extends Controller
         if (! $customer) {
             return redirect()->guest(route('login'))->with('status', 'Sign in or create a customer account to continue. Your shopping bag will be saved.');
         }
-        if (! $customer->hasRole('customer')) {
+        if (! $customer->canShop()) {
             return redirect()->route('home')->with('status', 'Checkout is available with a customer account.');
         }
 
@@ -69,7 +69,7 @@ class CheckoutController extends Controller
     {
         /** @var User $customer */
         $customer = $request->user();
-        abort_unless($customer->hasRole('customer'), 403);
+        abort_unless($customer->canShop(), 403);
         $items = $this->cartItems($customer);
         if ($items->isEmpty()) {
             return redirect()->route('cart.index')->with('status', 'Your bag is empty.');
@@ -292,6 +292,7 @@ class CheckoutController extends Controller
             ->map(fn (CustomerCartItem $item): ?array => $item->listing
                 && $item->listing->status === MarketplaceListingStatus::Published
                 && $item->listing->sellerProfile?->status === SellerApplicationStatus::Approved
+                && (int) $item->listing->seller_profile_id !== (int) ($customer->sellerProfile?->id ?? 0)
                     ? ['listing' => $item->listing, 'quantity' => (int) $item->quantity]
                     : null)
             ->filter()->values();
