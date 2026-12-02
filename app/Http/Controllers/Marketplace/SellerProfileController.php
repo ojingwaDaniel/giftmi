@@ -59,6 +59,9 @@ class SellerProfileController extends Controller
             ->latest('reviewed_at')
             ->get();
         $customer = $request->user();
+        if ($customer?->sellerProfile?->is($sellerProfile)) {
+            $listings = $listings->reject(fn (MarketplaceListing $listing): bool => $listing->seller_profile_id === $sellerProfile->id)->values();
+        }
         $isCustomer = $customer?->hasRole('customer') ?? false;
         $isFollowing = $isCustomer && $customer->followedSellers()->whereKey($sellerProfile->id)->exists();
         $wishlistedListingIds = $isCustomer

@@ -1,4 +1,4 @@
-# Merrivanta Project Progress
+# Giftmi Project Progress
 
 ## Status
 
@@ -32,11 +32,11 @@
 - Role middleware alias and basic role/permission helper methods on User.
 - Seller applications with private brand assets and verification uploads.
 - Admin application queue, authorized private-document download, approval/rejection, and seller role assignment after approval.
-- Responsive Merrivanta landing page with gift, service, occasion, and seller sections.
+- Responsive Giftmi landing page with gift, service, occasion, and seller sections.
 
 ## Important routes
 
-- `GET /` — public Merrivanta landing page; featured listings are sample content until catalog tables and seller dashboards exist.
+- `GET /` — public Giftmi landing page; featured listings are sample content until catalog tables and seller dashboards exist.
 - `GET, POST /register` — customer account registration.
 - `GET, POST /login` — session authentication.
 - `POST /logout` — authenticated session logout.

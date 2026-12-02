@@ -3,14 +3,14 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Meet independent makers and explore thoughtful gifts and experiences on Merrivanta.">
-    <title>Our makers | Merrivanta</title>
+    <meta name="description" content="Meet independent makers and explore thoughtful gifts and experiences on Giftmi.">
+    <title>Our makers | Giftmi</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-[#FAF7EF] font-sans text-[#242824] antialiased">
     <header class="border-b border-[#E7E0D2] bg-white/85">
         <div class="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8">
-            <a href="{{ route('home') }}" class="font-serif text-xl font-semibold tracking-tight text-[#183E35]">Merrivanta</a>
+            <a href="{{ route('home') }}" class="font-serif text-xl font-semibold tracking-tight text-[#183E35]">Giftmi</a>
             <nav class="flex items-center gap-3 text-sm font-medium text-[#53645D]" aria-label="Main navigation">
                 <a href="{{ route('home') }}" class="rounded-full px-4 py-2 transition hover:bg-[#F2EEDF]">Marketplace</a>
                 <a href="{{ route('cart.index') }}" class="rounded-full border border-[#D9B879] px-4 py-2 text-[#183E35] transition hover:bg-[#F2EEDF]">Your bag →</a>

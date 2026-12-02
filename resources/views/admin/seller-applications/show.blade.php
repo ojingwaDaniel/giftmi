@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $sellerProfile->business_name }} | Merrivanta Admin</title>
+    <title>{{ $sellerProfile->business_name }} | Giftmi Admin</title>
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>

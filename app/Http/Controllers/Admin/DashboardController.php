@@ -64,10 +64,9 @@ class DashboardController extends Controller
 
         return view('admin.dashboard', [
             'page' => [
-                'adminName' => $request->user()->name,
                 'dayLabel' => now()->format('l'),
                 'csrfToken' => csrf_token(),
-                'logoUrl' => asset('images/merrivanta-wordmark.webp'),
+                'logoUrl' => asset('images/giftmi-wordmark.svg'),
                 'homeUrl' => route('home'),
                 'logoutUrl' => route('logout'),
                 'dashboardUrl' => route('admin.dashboard'),

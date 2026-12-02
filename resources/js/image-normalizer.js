@@ -70,7 +70,7 @@ async function normalizeImage(input, profile, file) {
         drawImage(context, bitmap, profile.width, profile.height, profile.fit);
 
         const blob = await outputWebp(canvas);
-        const filename = `${file.name.replace(/\.[^.]+$/, '') || input.id}-merrivanta.webp`;
+        const filename = `${file.name.replace(/\.[^.]+$/, '') || input.id}-giftmi.webp`;
         const optimizedFile = new File([blob], filename, { type: 'image/webp', lastModified: Date.now() });
         return optimizedFile;
     } finally {

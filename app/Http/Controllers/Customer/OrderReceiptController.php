@@ -40,7 +40,7 @@ class OrderReceiptController extends Controller
         $pageStreams = [];
         foreach ($itemPages as $pageIndex => $items) {
             $stream = "0.09 0.24 0.21 rg 0 738 595 104 re f\n";
-            $stream .= $text(50, 795, 'MERRIVANTA', 22, '1 1 1').$text(50, 774, 'PAYMENT RECEIPT', 9, '0.85 0.72 0.47');
+            $stream .= $text(50, 795, 'GIFTMI', 22, '1 1 1').$text(50, 774, 'PAYMENT RECEIPT', 9, '0.85 0.72 0.47');
             $stream .= $text(50, 750, 'ORDER  '.$order->order_number, 9, '1 1 1');
             $stream .= $text(382, 795, 'PAID', 8, '0.85 0.72 0.47');
             $stream .= $text(382, 779, $order->placed_at?->format('M j, Y  g:i A') ?? $order->updated_at->format('M j, Y  g:i A'), 9, '1 1 1');
@@ -61,7 +61,7 @@ class OrderReceiptController extends Controller
                 $stream .= $text(330, $y - 20, 'Delivery', 9, '0.40 0.43 0.40').$text(455, $y - 20, number_format((float) $order->shipping_total, 2), 9);
                 $stream .= $text(330, $y - 40, 'Customer service', 9, '0.40 0.43 0.40').$text(455, $y - 40, number_format((float) $order->service_fee, 2), 9);
                 $stream .= $line($y - 52).$text(330, $y - 74, 'TOTAL PAID', 12, '0.09 0.24 0.21').$text(455, $y - 74, number_format((float) $order->total, 2), 12, '0.09 0.24 0.21');
-                $stream .= $text(50, 55, 'Thank you for choosing Merrivanta. Make every moment giftable.', 9, '0.40 0.43 0.40');
+                $stream .= $text(50, 55, 'Thank you for choosing Giftmi. Make every moment giftable.', 9, '0.40 0.43 0.40');
             } else {
                 $stream .= $text(50, 55, 'Continued on the next page', 9, '0.40 0.43 0.40');
             }
@@ -88,7 +88,7 @@ class OrderReceiptController extends Controller
         }
         $pdf .= 'trailer << /Size '.(count($objects) + 1)." /Root 1 0 R >>\nstartxref\n{$xref}\n%%EOF";
 
-        return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="merrivanta-'.$order->order_number.'-receipt.pdf"']);
+        return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="giftmi-'.$order->order_number.'-receipt.pdf"']);
     }
 
     public function confirmDelivery(Request $request, SellerOrder $sellerOrder): RedirectResponse

@@ -13,6 +13,7 @@ class SupportTicketController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
+            'type' => ['nullable', 'string', 'in:support,feedback'],
             'subject' => ['required', 'string', 'max:160'],
             'message' => ['required', 'string', 'max:5000'],
             'order_id' => ['nullable', 'integer', 'exists:orders,id'],
@@ -27,6 +28,7 @@ class SupportTicketController extends Controller
             ...$validated,
             'user_id' => $request->user()->id,
             'order_id' => $orderId,
+            'type' => $validated['type'] ?? 'support',
             'status' => 'open',
         ]);
 

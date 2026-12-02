@@ -21,7 +21,7 @@ class MarketplaceListingSeeder extends Seeder
 
         $sellerProfile = SellerProfile::query()
             ->where('status', 'approved')
-            ->whereHas('user', fn ($query) => $query->where('email', 'seller@merrivanta.test'))
+            ->whereHas('user', fn ($query) => $query->where('email', 'seller@giftmi.test'))
             ->first();
 
         if (! $sellerProfile || $sellerProfile->listings()->exists()) {

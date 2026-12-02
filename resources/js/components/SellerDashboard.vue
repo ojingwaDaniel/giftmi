@@ -13,6 +13,9 @@ const props = defineProps({
     ordersUrl: { type: String, required: true },
     payoutUrl: { type: String, required: true },
     ordersCount: { type: Number, required: true },
+    newOrdersCount: { type: Number, default: 0 },
+    feedbackUrl: { type: String, default: '' },
+    statusMessage: { type: String, default: '' },
     dashboardUrl: { type: String, required: true },
     applicationUrl: { type: String, required: true },
     applicationStatus: { type: String, required: true },
@@ -38,6 +41,7 @@ const workspacePage = {
     payoutUrl: props.payoutUrl,
     applicationUrl: props.applicationUrl,
     csrfToken: props.csrfToken,
+    newOrdersCount: props.newOrdersCount,
     isSellerApproved: isSellerApproved.value,
 };
 
@@ -49,7 +53,7 @@ const steps = computed(() => [
     },
     {
         title: hasListings.value ? 'First listing created' : 'Create your first listing',
-        description: !hasListings.value ? 'Add a product or service and send it for review.' : hasPublishedListings.value ? 'Your listing is live on Merrivanta.' : 'Your listing is saved or waiting for review.',
+        description: !hasListings.value ? 'Add a product or service and send it for review.' : hasPublishedListings.value ? 'Your listing is live on Giftmi.' : 'Your listing is saved or waiting for review.',
         complete: hasListings.value,
     },
     {
@@ -73,6 +77,7 @@ const upcoming = computed(() => [
 <template>
     <SellerWorkspaceLayout :page="workspacePage" active="dashboard">
         <main class="mx-auto max-w-7xl px-5 py-10 sm:py-14 lg:px-8">
+            <p v-if="statusMessage" class="mb-5 rounded-xl border border-[#C7D7C7] bg-[#EDF3EA] px-4 py-3 text-sm text-[#183E35]" role="status">{{ statusMessage }}</p>
             <div class="flex flex-col justify-between gap-6 border-b border-[#E7E0D2] pb-8 sm:flex-row sm:items-end">
                 <div>
                     <p class="text-xs font-bold uppercase tracking-[0.18em] text-[#8A7448]">Your seller workspace</p>
@@ -105,6 +110,17 @@ const upcoming = computed(() => [
                         </li>
                     </ol>
                 </aside>
+            </section>
+
+            <section class="mt-8 rounded-2xl border border-[#E7E0D2] bg-white p-5 sm:p-7">
+                <p class="text-[10px] font-bold uppercase tracking-[.18em] text-[#8A7448]">Help us improve</p>
+                <h2 class="mt-1 font-serif text-2xl text-[#183E35]">Share feedback</h2>
+                <form method="post" :action="feedbackUrl" class="mt-5 grid gap-4 sm:grid-cols-[.7fr_1.3fr_auto] sm:items-end">
+                    <input type="hidden" name="_token" :value="csrfToken">
+                    <label class="text-xs font-semibold text-[#53645D]">Subject<input name="subject" required maxlength="160" class="mt-2 w-full rounded-xl border border-[#DDD7C9] px-3 py-3 text-sm" placeholder="Your seller experience"></label>
+                    <label class="text-xs font-semibold text-[#53645D]">Your feedback<textarea name="message" required maxlength="5000" rows="2" class="mt-2 w-full rounded-xl border border-[#DDD7C9] px-3 py-3 text-sm" placeholder="Tell us what could work better…"></textarea></label>
+                    <button class="rounded-full bg-[#183E35] px-5 py-3 text-xs font-semibold text-white">Send feedback →</button>
+                </form>
             </section>
 
             <section class="mt-8 grid gap-4 sm:grid-cols-3">

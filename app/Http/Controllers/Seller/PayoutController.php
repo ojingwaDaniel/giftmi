@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Seller;
 
 use App\Http\Controllers\Controller;
+use App\Mail\AdminSellerPayoutRequested;
 use App\Models\SellerOrder;
+use App\Models\User;
 use App\Services\PaystackGateway;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Throwable;
@@ -70,7 +73,7 @@ class PayoutController extends Controller
         $profile = $request->user()->sellerProfile()->firstOrFail();
         abort_unless($profile->payout_details_verified_at && $profile->payout_recipient_code, 409, 'Verify your bank account before requesting a payout.');
 
-        DB::transaction(function () use ($profile): void {
+        $payout = DB::transaction(function () use ($profile) {
             $eligible = $profile->sellerOrders()->where('payout_status', 'eligible')->whereNull('payout_request_id')->whereNotNull('customer_confirmed_at')->whereHas('order', fn ($query) => $query->where('payment_status', 'paid'))->lockForUpdate()->get();
             $amount = (float) $eligible->sum('seller_amount');
             abort_if($amount < 0.01, 409, 'There is no confirmed balance available to request.');
@@ -79,9 +82,20 @@ class PayoutController extends Controller
                 'paystack_reference' => 'MVPAY-'.Str::upper(Str::random(16)), 'requested_at' => now(),
             ]);
             $profile->sellerOrders()->whereIn('id', $eligible->modelKeys())->update(['payout_request_id' => $payout->id, 'payout_status' => 'requested']);
+
+            return $payout->load('sellerProfile.user');
         });
 
-        return back()->with('status', 'Your payout request has been sent to Merrivanta for processing.');
+        try {
+            $adminEmails = User::query()->whereHas('roles', fn ($query) => $query->whereIn('name', ['administrator', 'super_administrator']))->pluck('email')->filter()->all();
+            if ($adminEmails !== []) {
+                Mail::to($adminEmails)->send(new AdminSellerPayoutRequested($payout));
+            }
+        } catch (Throwable $exception) {
+            report($exception);
+        }
+
+        return back()->with('status', 'Your payout request has been sent to Giftmi for processing.');
     }
 
     private function nextWednesdayLabel(): string

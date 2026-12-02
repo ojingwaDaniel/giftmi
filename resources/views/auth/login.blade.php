@@ -45,5 +45,5 @@
         </button>
     </form>
 
-    <p class="mt-7 text-center text-sm text-[#73776F]">New to Merrivanta? <a href="{{ route('register', ['account_type' => 'customer']) }}" class="font-semibold text-[#183E35] underline decoration-[#D9B879] decoration-2 underline-offset-4 hover:text-[#8A7448]">Create an account</a></p>
+    <p class="mt-7 text-center text-sm text-[#73776F]">New to Giftmi? <a href="{{ route('register', ['account_type' => 'customer']) }}" class="font-semibold text-[#183E35] underline decoration-[#D9B879] decoration-2 underline-offset-4 hover:text-[#8A7448]">Create an account</a></p>
 @endsection

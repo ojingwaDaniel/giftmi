@@ -34,7 +34,7 @@ class PayoutController extends Controller
         $claimed = SellerPayoutRequest::query()->whereKey($payout->id)->where('status', 'pending')->update(['status' => 'processing']);
         abort_unless($claimed === 1, 409, 'This payout is already being processed.');
         try {
-            $transfer = $paystack->initiateTransfer((int) round((float) $payout->amount * 100), $payout->sellerProfile->payout_recipient_code, $payout->paystack_reference, 'Merrivanta seller payout');
+            $transfer = $paystack->initiateTransfer((int) round((float) $payout->amount * 100), $payout->sellerProfile->payout_recipient_code, $payout->paystack_reference, 'Giftmi seller payout');
         } catch (Throwable $exception) {
             report($exception);
             $payout->update(['status' => 'processing', 'admin_note' => 'Paystack response needs reconciliation before retrying to prevent a duplicate transfer.']);

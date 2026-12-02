@@ -70,7 +70,7 @@ class MarketplaceListingController extends Controller
                 'statusMessage' => session('status'),
                 'homeUrl' => route('home'),
                 'logoutUrl' => route('logout'),
-                'logoUrl' => asset('images/merrivanta-wordmark.webp'),
+                'logoUrl' => asset('images/giftmi-wordmark.svg'),
                 'pagination' => [
                     'currentPage' => $listingPage->currentPage(),
                     'lastPage' => $listingPage->lastPage(),
@@ -108,7 +108,7 @@ class MarketplaceListingController extends Controller
                 'payoutUrl' => route('seller.payouts.index'),
                 'homeUrl' => route('home'),
                 'logoutUrl' => route('logout'),
-                'logoUrl' => asset('images/merrivanta-wordmark.webp'),
+                'logoUrl' => asset('images/giftmi-wordmark.svg'),
                 'importUrl' => route('seller.listings.import-store'),
                 'templateUrl' => route('seller.listings.import-template'),
                 'availableCategories' => MarketplaceCategory::query()->where('is_active', true)->whereIn('category_type', $categoryTypes)->orderBy('name')->get(['name', 'slug'])->map(fn (MarketplaceCategory $category): array => ['name' => $category->name, 'slug' => $category->slug])->all(),
@@ -130,7 +130,7 @@ class MarketplaceListingController extends Controller
             fwrite($output, "\xEF\xBB\xBF");
             fputcsv($output, $columns);
             fclose($output);
-        }, 'merrivanta-listings-template.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        }, 'giftmi-listings-template.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function importCsv(Request $request): RedirectResponse
@@ -431,7 +431,7 @@ class MarketplaceListingController extends Controller
                 'dashboardUrl' => route('seller.dashboard'),
                 'homeUrl' => route('home'),
                 'logoutUrl' => route('logout'),
-                'logoUrl' => asset('images/merrivanta-wordmark.webp'),
+                'logoUrl' => asset('images/giftmi-wordmark.svg'),
                 'statusMessage' => session('status'),
             ],
         ]);

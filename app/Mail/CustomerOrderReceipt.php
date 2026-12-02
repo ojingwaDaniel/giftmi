@@ -30,7 +30,7 @@ class CustomerOrderReceipt extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Your Merrivanta receipt · '.$this->order->order_number,
+            subject: 'Your Giftmi receipt · '.$this->order->order_number,
         );
     }
 
@@ -54,7 +54,7 @@ class CustomerOrderReceipt extends Mailable
     {
         return [Attachment::fromData(
             fn (): string => app(OrderReceiptPdf::class)->generate($this->order),
-            'merrivanta-'.$this->order->order_number.'-receipt.pdf',
+            'giftmi-'.$this->order->order_number.'-receipt.pdf',
         )->withMime('application/pdf')];
     }
 }

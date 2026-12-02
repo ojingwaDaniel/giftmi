@@ -21,12 +21,14 @@ use App\Http\Controllers\Customer\OrderReceiptController;
 use App\Http\Controllers\Customer\MarketplaceReviewController;
 use App\Http\Controllers\Customer\SellerFollowController;
 use App\Http\Controllers\Customer\SupportTicketController as CustomerSupportTicketController;
+use App\Http\Controllers\Customer\SellerReportController;
 use App\Http\Controllers\Marketplace\SellerProfileController;
 use App\Http\Controllers\Admin\OrderManagementController;
 use App\Http\Controllers\Admin\FinancialAnalysisController;
 use App\Http\Controllers\Admin\SupportTicketController as AdminSupportTicketController;
 use App\Http\Controllers\Admin\PayoutController as AdminPayoutController;
 use App\Http\Controllers\Seller\PayoutController as SellerPayoutController;
+use App\Http\Controllers\Seller\FeedbackController as SellerFeedbackController;
 use App\Models\MarketplaceListing;
 use App\Models\MarketplaceCategory;
 use App\Models\MarketplaceOccasion;
@@ -53,6 +55,7 @@ Route::get('/', function () {
         $publishedListings = MarketplaceListing::query()
             ->published()
             ->whereHas('sellerProfile', fn ($query) => $query->where('status', 'approved'))
+            ->when(auth()->user()?->sellerProfile, fn ($query, $profile) => $query->where('seller_profile_id', '!=', $profile->id))
             ->with($relations)
             ->withAvg(['reviews' => fn ($query) => $query->where('is_visible', true)], 'rating')
             ->withCount(['reviews' => fn ($query) => $query->where('is_visible', true)]);
@@ -103,15 +106,38 @@ Route::get('/', function () {
             ->orderBy('sort_order')
             ->orderBy('name')
             ->get(['id', 'name', 'note', 'icon', 'image_path'])
-            ->map(fn (MarketplaceOccasion $occasion): array => [
-                'id' => $occasion->id,
-                'name' => $occasion->name,
-                'note' => $occasion->note,
-                'icon' => $occasion->icon,
-                'imageUrl' => $occasion->image_path ? Storage::disk('public')->url($occasion->image_path) : null,
-                'categoryNames' => $occasion->categories->pluck('name')->all(),
-                'categorySlugs' => $occasion->categories->pluck('slug')->all(),
-            ]);
+            ->map(function (MarketplaceOccasion $occasion): array {
+                $imageName = basename((string) $occasion->image_path);
+                $occasionName = str($occasion->name)->lower()->value();
+                $replacementImage = match ($occasionName) {
+                    'wedding', 'weddings' => 'occasion-wedding-giftmi.png',
+                    'anniversary', 'anniversaries' => 'occasion-anniversary-giftmi.png',
+                    default => null,
+                };
+                $usesLegacyDefault = in_array($imageName, ['occasion-wedding.jpg', 'occasion-anniversary.jpg'], true);
+
+                $imageUrl = $replacementImage && $usesLegacyDefault
+                    ? asset('images/'.$replacementImage)
+                    : ($occasion->image_path && Storage::disk('public')->exists($occasion->image_path)
+                        ? Storage::disk('public')->url($occasion->image_path)
+                        : asset('images/'.match ($imageName) {
+                            'occasion-birthday.jpg' => 'occasion-birthday.jpg',
+                            'occasion-wedding.jpg' => 'occasion-wedding.jpg',
+                            'occasion-graduation.jpg' => 'occasion-graduation.jpg',
+                            'occasion-personal.jpg' => 'giftmi-personal-gift.jpg',
+                            default => 'giftmi-personal-gift.jpg',
+                        }));
+
+                return [
+                    'id' => $occasion->id,
+                    'name' => $occasion->name,
+                    'note' => $occasion->note,
+                    'icon' => $occasion->icon,
+                    'imageUrl' => $imageUrl,
+                    'categoryNames' => $occasion->categories->pluck('name')->all(),
+                    'categorySlugs' => $occasion->categories->pluck('slug')->all(),
+                ];
+            });
     }
 
     if (Schema::hasTable('marketplace_categories')) {
@@ -151,7 +177,7 @@ Route::get('/', function () {
                 : (is_array(session('guest_cart')) ? array_sum(session('guest_cart', [])) : 0),
             'statusMessage' => session('status'),
             'homeUrl' => route('home'),
-            'logoUrl' => asset('images/merrivanta-wordmark.webp'),
+            'logoUrl' => asset('images/giftmi-wordmark.svg'),
             'loginUrl' => route('login'),
             'registerUrl' => route('register'),
             'logoutUrl' => route('logout'),
@@ -202,6 +228,7 @@ Route::middleware('auth')->group(function (): void {
         ->name('seller.dashboard');
     Route::get('/seller/orders', [SellerOrderController::class, 'index'])->middleware('role:seller')->name('seller.orders.index');
     Route::patch('/seller/orders/{sellerOrder}/status', [SellerOrderController::class, 'updateStatus'])->middleware('role:seller')->name('seller.orders.status');
+    Route::post('/seller/feedback', [SellerFeedbackController::class, 'store'])->middleware('role:seller')->name('seller.feedback.store');
     Route::get('/seller/payouts', [SellerPayoutController::class, 'index'])->middleware('role:seller')->name('seller.payouts.index');
     Route::put('/seller/payouts/bank', [SellerPayoutController::class, 'saveBank'])->middleware('role:seller')->name('seller.payouts.bank');
     Route::post('/seller/payouts', [SellerPayoutController::class, 'requestPayout'])->middleware('role:seller')->name('seller.payouts.store');
@@ -230,6 +257,7 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/customer/sellers/{sellerProfile}/follow', [SellerFollowController::class, 'store'])->middleware('role:customer')->name('customer.sellers.follow');
     Route::delete('/customer/sellers/{sellerProfile}/follow', [SellerFollowController::class, 'destroy'])->middleware('role:customer')->name('customer.sellers.unfollow');
     Route::post('/customer/order-items/{orderItem}/review', [MarketplaceReviewController::class, 'store'])->middleware('role:customer')->name('customer.reviews.store');
+    Route::post('/customer/seller-orders/{sellerOrder}/report', [SellerReportController::class, 'store'])->middleware(['role:customer', 'throttle:5,60'])->name('customer.seller-reports.store');
     Route::get('/customer/orders/{order}/receipt', [OrderReceiptController::class, 'show'])
         ->middleware('role:customer')->name('customer.orders.receipt');
     Route::get('/customer/orders/{order}/receipt/download', [OrderReceiptController::class, 'download'])

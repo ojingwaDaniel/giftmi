@@ -44,7 +44,7 @@ class RoleAuthorizationTest extends TestCase
         $this->get(route('home', ['q' => 'Bloom']))
             ->assertOk()
             ->assertSee('id="app"', false)
-            ->assertSee('window.merrivantaPage', false)
+            ->assertSee('window.giftmiPage', false)
             ->assertSee('initialSearch', false)
             ->assertSee('Bloom')
             ->assertSee('Preparing your storefront');

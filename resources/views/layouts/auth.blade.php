@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title') | Merrivanta</title>
+    <title>@yield('title') | Giftmi</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-[#FAF7EF] font-sans text-[#242824] antialiased">
@@ -14,8 +14,8 @@
             <div class="pointer-events-none absolute -right-16 -top-12 size-[25rem] rounded-full border border-[#D9B879]/20"></div>
             <div class="pointer-events-none absolute -bottom-72 -left-40 size-[36rem] rounded-full bg-[#D9B879]/[0.06] blur-3xl"></div>
 
-            <a href="{{ route('home') }}" class="relative z-10 inline-flex w-fit items-center rounded-xl bg-[#FAF7EF] px-3 py-2" aria-label="Merrivanta home">
-                <img src="{{ asset('images/merrivanta-wordmark.webp') }}" alt="Merrivanta — Make Every Moment Giftable" class="h-14 w-auto object-contain">
+            <a href="{{ route('home') }}" class="relative z-10 inline-flex w-fit items-center rounded-xl bg-[#FAF7EF] px-3 py-2" aria-label="Giftmi home">
+                <img src="{{ asset('images/giftmi-wordmark.svg') }}" alt="Giftmi — Make Every Moment Giftable" class="h-14 w-auto object-contain">
             </a>
 
             <div class="relative z-10 max-w-xl py-16">
@@ -32,8 +32,8 @@
         </aside>
 
         <section class="flex min-h-screen flex-col px-5 py-6 sm:px-10 lg:px-12 xl:px-20">
-            <a href="{{ route('home') }}" class="mx-auto inline-flex w-fit items-center rounded-xl bg-[#183E35] px-3 py-2 lg:hidden" aria-label="Merrivanta home">
-                <img src="{{ asset('images/merrivanta-wordmark.webp') }}" alt="Merrivanta — Make Every Moment Giftable" class="h-12 w-auto object-contain">
+            <a href="{{ route('home') }}" class="mx-auto inline-flex w-fit items-center rounded-xl bg-[#183E35] px-3 py-2 lg:hidden" aria-label="Giftmi home">
+                <img src="{{ asset('images/giftmi-wordmark.svg') }}" alt="Giftmi — Make Every Moment Giftable" class="h-12 w-auto object-contain">
             </a>
 
             <div class="my-auto w-full py-10">
@@ -49,7 +49,7 @@
             </div>
 
             <footer class="mx-auto flex w-full max-w-[27rem] justify-between gap-4 border-t border-[#E7E0D2] pt-5 text-[11px] text-[#85877F]">
-                <span>© {{ now()->year }} Merrivanta</span>
+                <span>© {{ now()->year }} Giftmi</span>
                 <span>Made with care in Nigeria</span>
             </footer>
         </section>

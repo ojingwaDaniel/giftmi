@@ -1,15 +1,11 @@
 <script setup>
-import { computed } from 'vue';
-
-const props = defineProps({ page: { type: Object, required: true } });
-const firstName = computed(() => props.page.adminName?.trim().split(/\s+/)[0] || 'Admin');
-
+defineProps({ page: { type: Object, required: true } });
 </script>
 
 <template>
         <main class="min-w-0 px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
             <header class="flex flex-wrap items-start justify-between gap-5 border-b border-[#E7E0D2] pb-7">
-                <div><p class="text-[10px] font-bold uppercase tracking-[.2em] text-[#8A7448]">{{ page.dayLabel }} · Merrivanta operations</p><h1 class="mt-3 font-serif text-4xl tracking-tight text-[#183E35] sm:text-5xl">Good morning, {{ firstName }}.</h1><p class="mt-3 text-sm text-[#73776F]">A clear view of the marketplace, its makers, and what needs your attention.</p></div>
+                <div><p class="text-[10px] font-bold uppercase tracking-[.2em] text-[#8A7448]">{{ page.dayLabel }} · Giftmi operations</p><h1 class="mt-3 font-serif text-4xl tracking-tight text-[#183E35] sm:text-5xl">Good morning, Admin.</h1><p class="mt-3 text-sm text-[#73776F]">A clear view of the marketplace, its makers, and what needs your attention.</p></div>
                 <form class="lg:hidden" method="post" :action="page.logoutUrl"><input type="hidden" name="_token" :value="page.csrfToken"><button class="rounded-full border border-[#DCD6C9] px-4 py-2 text-xs font-semibold text-[#183E35]" type="submit">Sign out</button></form>
             </header>
 
@@ -58,6 +54,6 @@ const firstName = computed(() => props.page.adminName?.trim().split(/\s+/)[0] ||
                     <div v-else class="px-6 py-10 text-center"><span class="font-serif text-2xl text-[#183E35]">No listings waiting.</span><p class="mt-2 text-xs text-[#89928B]">Submitted products and services will appear here.</p></div>
                 </article>
             </section>
-            <footer class="mt-10 border-t border-[#E7E0D2] py-5 text-[10px] font-medium uppercase tracking-[.14em] text-[#9A9D93]">Merrivanta · Made for meaningful moments</footer>
+            <footer class="mt-10 border-t border-[#E7E0D2] py-5 text-[10px] font-medium uppercase tracking-[.14em] text-[#9A9D93]">Giftmi · Made for meaningful moments</footer>
         </main>
 </template>

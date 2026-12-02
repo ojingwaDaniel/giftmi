@@ -18,7 +18,7 @@ class DashboardController extends Controller
         $user = $request->user();
         $cartItems = $user->customerCart?->items()->with('listing.sellerProfile')->get() ?? collect();
         $wishlistItems = $user->customerWishlist?->items()->with('listing.sellerProfile')->get() ?? collect();
-        $orders = $user->orders()->with(['items', 'sellerOrders.sellerProfile', 'sellerOrders.items'])->latest('placed_at')->limit(10)->get();
+        $orders = $user->orders()->with(['items.review', 'items.sellerOrder', 'sellerOrders.sellerProfile', 'sellerOrders.items'])->latest('placed_at')->limit(10)->get();
         $supportTickets = $user->supportTickets()->with('order:id,order_number')->latest()->limit(10)->get();
         $followedSellers = $user->followedSellers()
             ->with('businessCategory')
@@ -86,6 +86,11 @@ class DashboardController extends Controller
                     'items' => $order->items->map(fn ($item): array => [
                         'title' => $item->listing_title,
                         'quantity' => $item->quantity,
+                        'reviewUrl' => $item->sellerOrder?->customer_confirmed_at && $order->payment_status === 'paid'
+                            ? route('customer.reviews.store', $item) : null,
+                        'reviewed' => $item->review !== null,
+                        'rating' => $item->review?->rating,
+                        'reviewBody' => $item->review?->body,
                     ]),
                     'deliveries' => $order->sellerOrders->map(fn ($sellerOrder): array => [
                         'id' => $sellerOrder->id,
@@ -94,11 +99,13 @@ class DashboardController extends Controller
                         'rawStatus' => $sellerOrder->status,
                         'confirmed' => $sellerOrder->customer_confirmed_at !== null,
                         'confirmUrl' => route('customer.orders.confirm-delivery', $sellerOrder),
+                        'reportUrl' => $order->payment_status === 'paid' ? route('customer.seller-reports.store', $sellerOrder) : null,
                     ]),
                 ]),
                 'supportTickets' => $supportTickets->map(fn (SupportTicket $ticket): array => [
                     'id' => $ticket->id,
                     'subject' => $ticket->subject,
+                    'type' => $ticket->type,
                     'message' => $ticket->message,
                     'status' => str($ticket->status)->headline()->toString(),
                     'reply' => $ticket->admin_reply,

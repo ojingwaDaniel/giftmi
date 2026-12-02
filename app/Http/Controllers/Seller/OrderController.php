@@ -16,6 +16,7 @@ class OrderController extends Controller
     public function index(Request $request): View
     {
         $sellerProfile = $request->user()->sellerProfile()->firstOrFail();
+        $sellerProfile->sellerOrders()->whereNull('seller_viewed_at')->whereHas('order', fn ($query) => $query->where('payment_status', 'paid'))->update(['seller_viewed_at' => now()]);
         $orders = $sellerProfile->sellerOrders()
             ->with(['order.user', 'items'])
             ->whereHas('order', fn ($query) => $query->where('payment_status', 'paid'))

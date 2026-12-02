@@ -21,6 +21,7 @@ class DashboardController extends Controller
             'listingCount' => $listingCount,
             'publishedListingCount' => $publishedListingCount,
             'ordersCount' => $sellerProfile->sellerOrders()->whereHas('order', fn ($query) => $query->where('payment_status', 'paid'))->count(),
+            'newOrdersCount' => $sellerProfile->sellerOrders()->whereNull('seller_viewed_at')->whereHas('order', fn ($query) => $query->where('payment_status', 'paid'))->count(),
             'listingIndexUrl' => route('seller.listings.index'),
             'ordersUrl' => route('seller.orders.index'),
             'payoutUrl' => route('seller.payouts.index'),

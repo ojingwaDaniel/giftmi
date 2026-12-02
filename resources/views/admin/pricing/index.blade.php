@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pricing & delivery | Merrivanta Admin</title>@vite(['resources/css/app.css', 'resources/js/app.js'])</head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pricing & delivery | Giftmi Admin</title>@vite(['resources/css/app.css', 'resources/js/app.js'])</head>
 <body class="min-h-screen bg-[#FAF7EF] font-sans text-[#242824] antialiased">
 <div class="min-h-screen lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
     @include('admin.partials.sidebar', ['active' => 'pricing'])

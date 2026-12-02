@@ -13,7 +13,7 @@ class SupportTicketController extends Controller
     public function index(): View
     {
         return view('admin.support.index', [
-            'tickets' => SupportTicket::query()->with(['user:id,name,email', 'order:id,order_number'])->latest()->paginate(25),
+            'tickets' => SupportTicket::query()->with(['user:id,name,email', 'order:id,order_number', 'sellerProfile:id,business_name'])->latest()->paginate(25),
             'active' => 'support',
             'statusMessage' => session('status'),
         ]);

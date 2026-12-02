@@ -14,7 +14,7 @@ setupActionConfirmation();
 const storefrontRoot = document.getElementById('app');
 
 if (storefrontRoot) {
-    createApp(Storefront, window.merrivantaPage ?? {}).mount(storefrontRoot);
+    createApp(Storefront, window.giftmiPage ?? {}).mount(storefrontRoot);
 }
 
 const sellerDashboardRoot = document.getElementById('seller-dashboard');
@@ -31,6 +31,12 @@ if (sellerDashboardRoot) {
         ordersUrl: sellerDashboardRoot.dataset.ordersUrl,
         payoutUrl: sellerDashboardRoot.dataset.payoutUrl,
         ordersCount: Number(sellerDashboardRoot.dataset.ordersCount ?? 0),
+        newOrdersCount: Number(sellerDashboardRoot.dataset.newOrdersCount ?? 0),
+        feedbackUrl: sellerDashboardRoot.dataset.feedbackUrl,
+        statusMessage: sellerDashboardRoot.dataset.statusMessage,
+        newOrdersCount: Number(sellerDashboardRoot.dataset.newOrdersCount ?? 0),
+        feedbackUrl: sellerDashboardRoot.dataset.feedbackUrl,
+        statusMessage: sellerDashboardRoot.dataset.statusMessage,
         applicationUrl: sellerDashboardRoot.dataset.applicationUrl,
         applicationStatus: sellerDashboardRoot.dataset.applicationStatus,
         listingCount: Number(sellerDashboardRoot.dataset.listingCount ?? 0),
@@ -43,31 +49,31 @@ if (sellerDashboardRoot) {
 const sellerListingsRoot = document.getElementById('seller-listings');
 
 if (sellerListingsRoot) {
-    createApp(SellerListings, { page: window.merrivantaListingsPage ?? {} }).mount(sellerListingsRoot);
+    createApp(SellerListings, { page: window.giftmiListingsPage ?? {} }).mount(sellerListingsRoot);
 }
 
 const adminDashboardRoot = document.getElementById('admin-dashboard');
 
 if (adminDashboardRoot) {
-    createApp(AdminDashboard, { page: window.merrivantaAdminPage ?? {} }).mount(adminDashboardRoot);
+    createApp(AdminDashboard, { page: window.giftmiAdminPage ?? {} }).mount(adminDashboardRoot);
 }
 
 const customerDashboardRoot = document.getElementById('customer-dashboard');
 
 if (customerDashboardRoot) {
-    createApp(CustomerDashboard, { page: window.merrivantaCustomerPage ?? {} }).mount(customerDashboardRoot);
+    createApp(CustomerDashboard, { page: window.giftmiCustomerPage ?? {} }).mount(customerDashboardRoot);
 }
 
 const sellerPublicProfileRoot = document.getElementById('seller-public-profile');
 
 if (sellerPublicProfileRoot) {
-    createApp(SellerPublicProfile, { page: window.merrivantaSellerProfilePage ?? {} }).mount(sellerPublicProfileRoot);
+    createApp(SellerPublicProfile, { page: window.giftmiSellerProfilePage ?? {} }).mount(sellerPublicProfileRoot);
 }
 
 const shoppingCartRoot = document.getElementById('shopping-cart');
 
 if (shoppingCartRoot) {
-    createApp(ShoppingCart, { page: window.merrivantaCartPage ?? {} }).mount(shoppingCartRoot);
+    createApp(ShoppingCart, { page: window.giftmiCartPage ?? {} }).mount(shoppingCartRoot);
 }
 
 setupImageNormalizer();

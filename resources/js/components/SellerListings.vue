@@ -24,6 +24,8 @@ function formatPrice(price) {
 }
 
 function statusLabel(status) {
+    if (status === 'pending_review') return 'Under review';
+
     return status.replaceAll('_', ' ').replace(/\b\w/g, (character) => character.toUpperCase());
 }
 
@@ -37,7 +39,7 @@ function statusLabel(status) {
                     <a :href="page.dashboardUrl" class="text-xs font-semibold text-[#6D786F] hover:text-[#183E35]">← Seller dashboard</a>
                     <p class="mt-5 text-xs font-bold uppercase tracking-[0.18em] text-[#8A7448]">Your storefront collection</p>
                     <h1 class="mt-2 font-serif text-4xl tracking-tight text-[#183E35] sm:text-5xl">{{ title }}</h1>
-                    <p class="mt-3 max-w-2xl text-sm leading-6 text-[#73776F]">{{ page.mode === 'import' ? 'Upload multiple products or services at once using the Excel-compatible CSV template.' : 'Products and services are reviewed by Merrivanta before they appear to shoppers.' }}</p>
+                    <p class="mt-3 max-w-2xl text-sm leading-6 text-[#73776F]">{{ page.mode === 'import' ? 'Upload multiple products or services at once using the Excel-compatible CSV template.' : 'Products and services are reviewed by Giftmi before they appear to shoppers.' }}</p>
                 </div>
                 <div v-if="page.mode === 'index'" class="flex flex-wrap gap-2"><a :href="page.importUrl" class="inline-flex w-fit items-center gap-2 rounded-full border border-[#D9B879] px-5 py-3 text-sm font-semibold text-[#183E35]">Import spreadsheet</a><a :href="page.createUrl" class="inline-flex w-fit items-center gap-2 rounded-full bg-[#183E35] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#28584D]">Add a listing <span aria-hidden="true">+</span></a></div>
                 <a v-else-if="page.mode === 'import'" :href="page.templateUrl" class="inline-flex w-fit items-center gap-2 rounded-full border border-[#D9B879] px-5 py-3 text-sm font-semibold text-[#183E35]">Download template ↓</a>
@@ -84,7 +86,7 @@ function statusLabel(status) {
                 </div>
             </section>
 
-            <form v-else-if="page.mode === 'form'" method="post" :action="page.formAction" enctype="multipart/form-data" class="mt-8 grid gap-6 lg:grid-cols-[1fr_19rem]" data-confirm-action :data-confirm-title="page.isEdit ? 'Submit listing changes for review?' : 'Submit this listing for review?'" :data-confirm-message="page.isEdit ? 'Your updated listing will be sent to Merrivanta for review before it appears in the marketplace.' : 'This product or service will be sent to Merrivanta for review before it appears in the marketplace.'" :data-confirm-button="page.isEdit ? 'Submit changes' : 'Submit listing'" data-confirm-eyebrow="Seller listing review" data-confirm-icon="✓">
+            <form v-else-if="page.mode === 'form'" method="post" :action="page.formAction" enctype="multipart/form-data" class="mt-8 grid gap-6 lg:grid-cols-[1fr_19rem]" data-confirm-action :data-confirm-title="page.isEdit ? 'Submit listing changes for review?' : 'Submit this listing for review?'" :data-confirm-message="page.isEdit ? 'Your updated listing will be sent to Giftmi for review before it appears in the marketplace.' : 'This product or service will be sent to Giftmi for review before it appears in the marketplace.'" :data-confirm-button="page.isEdit ? 'Submit changes' : 'Submit listing'" data-confirm-eyebrow="Seller listing review" data-confirm-icon="✓">
                 <input type="hidden" name="_token" :value="page.csrfToken">
                 <input v-if="page.formMethod !== 'POST'" type="hidden" name="_method" :value="page.formMethod">
                 <section class="grid gap-6 rounded-3xl border border-[#E7E0D2] bg-white p-5 sm:p-8">
@@ -186,7 +188,7 @@ function statusLabel(status) {
                     </div>
                 </aside>
             </form>
-            <form v-else method="post" :action="page.importUrl" enctype="multipart/form-data" class="mt-8 max-w-3xl rounded-3xl border border-[#E7E0D2] bg-white p-5 sm:p-8" data-confirm-action data-confirm-title="Import these listings for review?" data-confirm-message="The uploaded file will create seller listings and submit them to Merrivanta for review. Check the file and row count before continuing." data-confirm-button="Import listings" data-confirm-eyebrow="Bulk listing import" data-confirm-icon="↑">
+            <form v-else method="post" :action="page.importUrl" enctype="multipart/form-data" class="mt-8 max-w-3xl rounded-3xl border border-[#E7E0D2] bg-white p-5 sm:p-8" data-confirm-action data-confirm-title="Import these listings for review?" data-confirm-message="The uploaded file will create seller listings and submit them to Giftmi for review. Check the file and row count before continuing." data-confirm-button="Import listings" data-confirm-eyebrow="Bulk listing import" data-confirm-icon="↑">
                 <input type="hidden" name="_token" :value="page.csrfToken">
                 <p class="text-sm leading-6 text-[#53645D]">The template opens in Excel. Keep the column names as provided, add one listing per row, then save as CSV before uploading. Products need a stock quantity; services need a duration and service location. Use an active category slug and upload no more than 100 listings at a time.</p>
                 <div v-if="page.availableCategories?.length" class="mt-4 rounded-xl bg-[#F7F5EF] p-4"><p class="text-xs font-bold uppercase tracking-wide text-[#8A7448]">Available category slugs</p><div class="mt-2 flex flex-wrap gap-2"><span v-for="category in page.availableCategories" :key="category.slug" class="rounded-full bg-white px-3 py-1.5 text-xs text-[#53645D]">{{ category.name }} · <code>{{ category.slug }}</code></span></div></div>

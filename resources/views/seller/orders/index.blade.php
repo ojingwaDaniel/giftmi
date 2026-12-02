@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="csrf-token" content="{{ csrf_token() }}"><title>Seller orders | Merrivanta</title>@vite(['resources/css/app.css', 'resources/js/app.js'])</head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="csrf-token" content="{{ csrf_token() }}"><title>Seller orders | Giftmi</title>@vite(['resources/css/app.css', 'resources/js/app.js'])</head>
 <body class="min-h-screen bg-[#FAF7EF] font-sans text-[#242824] antialiased">
 <div class="min-h-screen lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
     <aside class="bg-[#183E35] text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
-        <div class="flex items-center justify-between px-5 py-5 lg:py-7"><a href="{{ $homeUrl }}" class="flex items-center gap-3"><img src="{{ asset('images/merrivanta-wordmark.webp') }}" alt="Merrivanta" class="h-9 w-auto rounded-lg bg-[#FAF7EF] px-1.5"><span class="text-[10px] font-semibold uppercase tracking-[.19em] text-[#D9B879]">Seller studio</span></a><form class="lg:hidden" method="post" action="{{ $logoutUrl }}">@csrf<button class="text-xs" type="submit">Sign out</button></form></div>
+        <div class="flex items-center justify-between px-5 py-4 lg:block lg:px-5 lg:py-7"><div><a href="{{ $homeUrl }}" class="inline-flex items-center rounded-xl bg-[#FAF7EF] px-3 py-2 shadow-sm ring-1 ring-white/10" aria-label="Giftmi home"><img src="{{ asset('images/giftmi-wordmark.svg') }}" alt="Giftmi" class="h-9 w-[11.5rem] object-contain object-left"></a><div class="mt-5 hidden items-center gap-3 lg:flex"><span class="grid size-9 place-items-center rounded-xl border border-[#D9B879]/20 bg-white/5 text-sm text-[#D9B879]" aria-hidden="true">◇</span><div><p class="text-[9px] font-bold uppercase tracking-[.2em] text-white/40">Giftmi platform</p><p class="mt-0.5 text-xs font-semibold tracking-wide text-white/85">Seller studio</p></div></div></div><form class="lg:hidden" method="post" action="{{ $logoutUrl }}">@csrf<button class="text-xs" type="submit">Sign out</button></form></div>
         <p class="px-6 pt-5 text-[10px] font-semibold uppercase tracking-[.2em] text-white/40">Workspace</p>
-        <nav class="grid gap-1 px-3 py-3 text-sm" aria-label="Seller workspace">
+        <nav class="workspace-sidebar-nav grid gap-1 px-3 py-3 text-sm" aria-label="Seller workspace">
             <a href="{{ $dashboardUrl }}" class="rounded-xl px-3 py-3 text-white/65 hover:bg-white/5 hover:text-white">◫　Overview</a>
             <a href="{{ $listingUrl }}" class="rounded-xl px-3 py-3 text-white/65 hover:bg-white/5 hover:text-white">◇　Your listings</a>
             <a href="{{ $ordersUrl }}" class="rounded-xl bg-white/10 px-3 py-3 font-semibold text-white">▤　Orders</a>

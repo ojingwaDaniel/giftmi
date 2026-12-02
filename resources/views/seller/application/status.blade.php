@@ -3,13 +3,13 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Seller application | Merrivanta</title>
+    <title>Seller application | Giftmi</title>
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-[#f8f5ee] font-sans text-[#183b32] antialiased">
     <main class="mx-auto max-w-2xl px-5 py-16">
-        <a class="font-serif text-2xl font-semibold" href="{{ route('home') }}">Merrivanta</a>
+        <a class="font-serif text-2xl font-semibold" href="{{ route('home') }}">Giftmi</a>
         <section class="mt-10 rounded-3xl border border-[#e9e4da] bg-white p-7 shadow-sm sm:p-10">
             <p class="text-xs font-bold uppercase tracking-[0.16em] text-[#c76e50]">Seller application</p>
             <h1 class="mt-2 font-serif text-4xl">{{ $sellerProfile->business_name }}</h1>
@@ -20,7 +20,7 @@
                 @elseif ($sellerProfile->status->value === 'approved')
                     Your seller application is approved. Your seller dashboard is ready, and you can begin preparing product and service listings.
                 @else
-                    Your application was reviewed. See the notes below or contact Merrivanta support for next steps.
+                    Your application was reviewed. See the notes below or contact Giftmi support for next steps.
                 @endif
             </p>
             @if ($sellerProfile->review_notes)

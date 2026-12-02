@@ -20,6 +20,7 @@ class SellerOrder extends Model
             'delivery_due_at' => 'datetime',
             'delivered_at' => 'datetime',
             'customer_confirmed_at' => 'datetime',
+            'seller_viewed_at' => 'datetime',
             'payout_eligible_at' => 'datetime',
         ];
     }

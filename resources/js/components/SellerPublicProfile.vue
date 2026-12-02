@@ -93,7 +93,7 @@ async function toggleWishlist(listing) {
     <main class="min-h-screen bg-[#FAF7EF]">
         <header class="border-b border-[#E7E0D2] bg-white/75">
             <div class="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8">
-                <a :href="page.homeUrl" class="font-serif text-xl font-semibold tracking-tight text-[#183E35]">Merrivanta</a>
+                <a :href="page.homeUrl" class="font-serif text-xl font-semibold tracking-tight text-[#183E35]">Giftmi</a>
                 <div class="flex items-center gap-4"><a :href="page.homeUrl" class="text-xs font-semibold text-[#53645D] hover:text-[#183E35]">Marketplace</a><a :href="page.cartUrl" class="rounded-full border border-[#DCD6C9] px-4 py-2 text-xs font-semibold text-[#183E35] hover:border-[#183E35]">Your bag →</a></div>
             </div>
         </header>
@@ -109,7 +109,7 @@ async function toggleWishlist(listing) {
                         <div class="pb-1"><p class="text-[10px] font-bold uppercase tracking-[.2em] text-[#E7C98F]">Independent maker · {{ page.category }}</p><h1 class="mt-2 font-serif text-3xl leading-tight tracking-tight sm:text-5xl">{{ page.name }}</h1><p class="mt-2 text-xs text-white/75">{{ page.listingCount }} {{ page.listingCount === 1 ? 'offering' : 'offerings' }} available</p></div>
                     </div>
                     <button v-if="page.isCustomer" type="button" class="inline-flex w-fit items-center justify-center gap-2 rounded-full bg-[#D9B879] px-5 py-3 text-sm font-semibold text-[#183E35] transition hover:bg-[#E7C98F] disabled:cursor-wait disabled:opacity-70" :disabled="isUpdatingFollow" :aria-pressed="isFollowing" @click="toggleFollow">{{ isUpdatingFollow ? 'Updating…' : isFollowing ? 'Following ✓' : 'Follow seller +' }}</button>
-                    <div v-else class="flex gap-2"><a :href="page.loginUrl" class="inline-flex w-fit items-center justify-center rounded-full bg-[#D9B879] px-5 py-3 text-sm font-semibold text-[#183E35] transition hover:bg-[#E7C98F]">Sign in to follow</a><a :href="page.registerUrl" class="hidden rounded-full border border-white/35 px-5 py-3 text-sm font-semibold text-white hover:bg-white/10 sm:inline-flex">Join Merrivanta</a></div>
+                    <div v-else class="flex gap-2"><a :href="page.loginUrl" class="inline-flex w-fit items-center justify-center rounded-full bg-[#D9B879] px-5 py-3 text-sm font-semibold text-[#183E35] transition hover:bg-[#E7C98F]">Sign in to follow</a><a :href="page.registerUrl" class="hidden rounded-full border border-white/35 px-5 py-3 text-sm font-semibold text-white hover:bg-white/10 sm:inline-flex">Join Giftmi</a></div>
                 </div>
             </div>
 

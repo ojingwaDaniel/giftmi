@@ -3,16 +3,16 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Apply to sell | Merrivanta</title>
+    <title>Apply to sell | Giftmi</title>
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-[#f8f5ee] font-sans text-[#183b32] antialiased">
-    <header class="border-b border-[#e9e4da] bg-[#fffdf9]"><div class="mx-auto flex max-w-5xl items-center justify-between px-5 py-4"><a class="font-serif text-2xl font-semibold" href="{{ route('home') }}">Merrivanta</a><a class="text-sm font-semibold text-[#315c4d]" href="{{ route('home') }}">← Back to home</a></div></header>
+    <header class="border-b border-[#e9e4da] bg-[#fffdf9]"><div class="mx-auto flex max-w-5xl items-center justify-between px-5 py-4"><a class="font-serif text-2xl font-semibold" href="{{ route('home') }}">Giftmi</a><a class="text-sm font-semibold text-[#315c4d]" href="{{ route('home') }}">← Back to home</a></div></header>
     <main class="mx-auto max-w-3xl px-5 py-10 sm:py-14">
         <p class="text-xs font-bold uppercase tracking-[0.16em] text-[#c76e50]">Seller community</p>
         <h1 class="mt-2 font-serif text-4xl tracking-tight sm:text-5xl">Let’s get to know your business.</h1>
-        <p class="mt-4 max-w-2xl text-sm leading-7 text-[#78847d]">Tell us about what you make or the experiences you offer. Our team reviews each application before a seller can publish on Merrivanta.</p>
+        <p class="mt-4 max-w-2xl text-sm leading-7 text-[#78847d]">Tell us about what you make or the experiences you offer. Our team reviews each application before a seller can publish on Giftmi.</p>
         @if ($errors->any())
             <div role="alert" class="mt-6 rounded-2xl border border-[#edc2b8] bg-[#fff0ec] px-5 py-4 text-sm text-[#8a392a]">Please review the highlighted fields and try again.</div>
         @endif

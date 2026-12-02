@@ -17,8 +17,8 @@ class DemoAccountsSeeder extends Seeder
         }
 
         $admin = User::query()->updateOrCreate(
-            ['email' => 'admin@merrivanta.test'],
-            ['name' => 'Merrivanta Admin', 'password' => 'MerrivantaAdmin#2026'],
+            ['email' => 'admin@giftmi.test'],
+            ['name' => 'Giftmi Admin', 'password' => 'GiftmiAdmin#2026'],
         );
         $adminRole = Role::query()->where('name', 'administrator')->firstOrFail();
         $customerRole = Role::query()->where('name', 'customer')->firstOrFail();
@@ -26,8 +26,8 @@ class DemoAccountsSeeder extends Seeder
         $admin->roles()->syncWithoutDetaching([$adminRole->id]);
 
         $seller = User::query()->updateOrCreate(
-            ['email' => 'seller@merrivanta.test'],
-            ['name' => 'Amara Okafor', 'password' => 'MerrivantaSeller#2026'],
+            ['email' => 'seller@giftmi.test'],
+            ['name' => 'Amara Okafor', 'password' => 'GiftmiSeller#2026'],
         );
         $seller->roles()->syncWithoutDetaching([
             $customerRole->id,

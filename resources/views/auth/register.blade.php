@@ -1,8 +1,8 @@
 @extends('layouts.auth')
 
 @section('title', 'Create your account')
-@section('eyebrow', 'Join the Merrivanta community')
-@section('heading', 'How will you use Merrivanta?')
+@section('eyebrow', 'Join the Giftmi community')
+@section('heading', 'How will you use Giftmi?')
 @section('intro', 'Choose the experience that fits you. You can always explore the marketplace either way.')
 
 @section('content')
@@ -18,7 +18,7 @@
                 </label>
                 <label class="group relative flex cursor-pointer gap-3 rounded-2xl border border-[#D9B879]/60 bg-[#FBF8EF] p-4 transition has-[:checked]:border-[#183E35] has-[:checked]:bg-[#EEF2EC] has-[:checked]:ring-2 has-[:checked]:ring-[#183E35]/10">
                     <input type="radio" name="account_type" value="seller" @checked(old('account_type', request()->query('account_type')) === 'seller') required class="mt-1 size-4 accent-[#183E35]">
-                    <span><span class="block text-sm font-semibold text-[#183E35]">A seller</span><span class="mt-1 block text-xs leading-5 text-[#73776F]">Apply to bring your products or services to Merrivanta.</span></span>
+                    <span><span class="block text-sm font-semibold text-[#183E35]">A seller</span><span class="mt-1 block text-xs leading-5 text-[#73776F]">Apply to bring your products or services to Giftmi.</span></span>
                 </label>
             </div>
             @error('account_type')
@@ -63,7 +63,7 @@
             @enderror
         </div>
 
-        <p class="pt-1 text-xs leading-5 text-[#85877F]">By creating an account, you agree to use Merrivanta to make every moment a little more meaningful.</p>
+        <p class="pt-1 text-xs leading-5 text-[#85877F]">By creating an account, you agree to use Giftmi to make every moment a little more meaningful.</p>
 
         <button type="submit" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#183E35] px-5 py-3.5 text-sm font-semibold text-white shadow-[0_8px_22px_-12px_rgba(24,62,53,.8)] transition hover:bg-[#245447] focus:outline-none focus:ring-4 focus:ring-[#183E35]/20">
             Create account <span aria-hidden="true">→</span>

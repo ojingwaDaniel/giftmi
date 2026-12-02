@@ -52,7 +52,7 @@ class RegistrationTest extends TestCase
     {
         return [
             'account_type' => $accountType,
-            'name' => 'Merrivanta User',
+            'name' => 'Giftmi User',
             'email' => $accountType.'@example.com',
             'password' => 'thoughtful-password-123',
             'password_confirmation' => 'thoughtful-password-123',

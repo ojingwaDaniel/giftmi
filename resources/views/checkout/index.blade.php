@@ -4,13 +4,13 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ $csrfToken }}">
-    <title>Secure checkout | Merrivanta</title>
+    <title>Secure checkout | Giftmi</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-[#FAF7EF] font-sans text-[#242824] antialiased">
     <header class="border-b border-[#E7E0D2] bg-white/70">
         <div class="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
-            <a href="{{ route('home') }}" class="rounded-lg bg-[#183E35] px-2 py-1" aria-label="Merrivanta home"><img src="{{ asset('images/merrivanta-wordmark.webp') }}" alt="Merrivanta" class="h-10 w-auto"></a>
+            <a href="{{ route('home') }}" class="rounded-lg bg-[#183E35] px-2 py-1" aria-label="Giftmi home"><img src="{{ asset('images/giftmi-wordmark.svg') }}" alt="Giftmi" class="h-10 w-auto"></a>
             <a href="{{ route('cart.index') }}" class="text-sm font-semibold text-[#315D52]">← Back to bag</a>
         </div>
     </header>
@@ -34,11 +34,11 @@
                         <label class="text-xs font-semibold text-[#53645D]">Postcode <span class="font-normal text-[#89928B]">(optional)</span><input name="postal_code" value="{{ old('postal_code', $customer->postal_code) }}" autocomplete="postal-code" class="mt-2 w-full rounded-xl border border-[#DDD7C9] bg-[#FCFBF8] px-4 py-3 text-sm text-[#242824] outline-none focus:border-[#183E35] focus:ring-2 focus:ring-[#183E35]/10"></label>
                         @if ($hasProducts)
                             <label class="text-xs font-semibold text-[#53645D]">State delivery fee<select id="delivery-zone" name="delivery_zone_id" required class="mt-2 w-full rounded-xl border border-[#DDD7C9] bg-[#FCFBF8] px-4 py-3 text-sm text-[#242824] outline-none focus:border-[#183E35] focus:ring-2 focus:ring-[#183E35]/10"><option value="" data-fee="0">Choose your state</option>@foreach ($zones as $zone)<option value="{{ $zone->id }}" data-state="{{ $zone->state }}" data-fee="{{ $zone->delivery_fee }}" @selected(old('delivery_zone_id', $selectedZone?->id) == $zone->id)>{{ $zone->state }} · ₦{{ number_format((float) $zone->delivery_fee, 2) }}</option>@endforeach</select></label>
-                            <p id="delivery-zone-message" class="self-end pb-3 text-xs leading-5 text-[#89928B]">Delivery fees are state-based; the city above is kept for the courier address.</p>
+                            <p id="delivery-zone-message" class="self-end rounded-xl px-3 py-2 text-xs leading-5 text-[#89928B]">Delivery fees are state-based; the city above is kept for the courier address.</p>
                         @endif
                     </div>
                 </div>
-                <div class="rounded-2xl border border-[#E7E0D2] bg-white p-5 sm:p-7"><p class="text-[10px] font-bold uppercase tracking-[.18em] text-[#8A7448]">02 · Payment</p><h2 class="mt-1 font-serif text-2xl text-[#183E35]">Pay securely</h2><p class="mt-2 text-sm leading-6 text-[#73776F]">Your payment is processed securely by Paystack. Merrivanta never stores your card details.</p><div class="mt-4 flex items-center gap-3 rounded-xl bg-[#F6F4ED] px-4 py-3 text-sm font-semibold text-[#183E35]"><span class="grid size-5 place-items-center rounded-full border border-[#B7C9B8] bg-white text-xs">✓</span> Paystack · Cards, bank transfer and more</div></div>
+                <div class="rounded-2xl border border-[#E7E0D2] bg-white p-5 sm:p-7"><p class="text-[10px] font-bold uppercase tracking-[.18em] text-[#8A7448]">02 · Payment</p><h2 class="mt-1 font-serif text-2xl text-[#183E35]">Pay securely</h2><p class="mt-2 text-sm leading-6 text-[#73776F]">Your payment is processed securely by Paystack. Giftmi never stores your card details.</p><div class="mt-4 flex items-center gap-3 rounded-xl bg-[#F6F4ED] px-4 py-3 text-sm font-semibold text-[#183E35]"><span class="grid size-5 place-items-center rounded-full border border-[#B7C9B8] bg-white text-xs">✓</span> Paystack · Cards, bank transfer and more</div></div>
             </section>
             <aside class="rounded-2xl border border-[#E7E0D2] bg-white p-5 sm:p-6 lg:sticky lg:top-6">
                 <p class="text-[10px] font-bold uppercase tracking-[.18em] text-[#8A7448]">Your order</p><div class="mt-4 space-y-3 border-b border-[#EEE9DF] pb-4">@foreach ($items as $item)<div class="flex justify-between gap-3 text-sm"><span class="min-w-0 truncate text-[#73776F]">{{ $item['listing']->title }} <span class="text-xs">× {{ $item['quantity'] }}</span></span><span class="shrink-0 font-semibold">₦{{ number_format((float) $item['listing']->price * $item['quantity'], 2) }}</span></div>@endforeach</div>
@@ -76,9 +76,13 @@
                     zone.value = firstMatchingZone?.value || '';
                 }
                 const message = document.getElementById('delivery-zone-message');
+                const deliveryUnavailable = !firstMatchingZone;
                 message.textContent = firstMatchingZone
                     ? 'Delivery fees are state-based; the city above is kept for the courier address.'
                     : 'Delivery is not available in this state yet.';
+                message.classList.toggle('bg-[#FFF5F2]', deliveryUnavailable);
+                message.classList.toggle('text-[#A34434]', deliveryUnavailable);
+                message.classList.toggle('text-[#89928B]', !deliveryUnavailable);
                 updateDeliveryAmount();
             };
             zone.addEventListener('change', updateDeliveryAmount);
