@@ -1,0 +1,119 @@
+<script setup>
+import { computed } from 'vue';
+import SellerWorkspaceLayout from './SellerWorkspaceLayout.vue';
+
+const props = defineProps({
+    businessName: { type: String, required: true },
+    businessCategory: { type: String, required: true },
+    ownerName: { type: String, required: true },
+    homeUrl: { type: String, required: true },
+    logoutUrl: { type: String, required: true },
+    logoUrl: { type: String, required: true },
+    listingIndexUrl: { type: String, required: true },
+    ordersUrl: { type: String, required: true },
+    payoutUrl: { type: String, required: true },
+    ordersCount: { type: Number, required: true },
+    dashboardUrl: { type: String, required: true },
+    applicationUrl: { type: String, required: true },
+    applicationStatus: { type: String, required: true },
+    listingCount: { type: Number, required: true },
+    publishedListingCount: { type: Number, required: true },
+    csrfToken: { type: String, required: true },
+});
+
+const firstName = computed(() => props.ownerName.trim().split(/\s+/)[0] || 'there');
+const isSellerApproved = computed(() => props.applicationStatus === 'approved');
+const hasListings = computed(() => props.listingCount > 0);
+const hasPublishedListings = computed(() => props.publishedListingCount > 0);
+const hasCustomerOrder = computed(() => props.ordersCount > 0);
+const applicationStatusLabel = computed(() => props.applicationStatus.replaceAll('_', ' ').replace(/\b\w/g, (character) => character.toUpperCase()));
+
+const workspacePage = {
+    homeUrl: props.homeUrl,
+    logoutUrl: props.logoutUrl,
+    logoUrl: props.logoUrl,
+    dashboardUrl: props.dashboardUrl,
+    listingIndexUrl: props.listingIndexUrl,
+    ordersUrl: props.ordersUrl,
+    payoutUrl: props.payoutUrl,
+    applicationUrl: props.applicationUrl,
+    csrfToken: props.csrfToken,
+    isSellerApproved: isSellerApproved.value,
+};
+
+const steps = computed(() => [
+    {
+        title: 'Application reviewed',
+        description: isSellerApproved.value ? 'Your seller account is approved.' : 'Your application is with our team for review.',
+        complete: isSellerApproved.value,
+    },
+    {
+        title: hasListings.value ? 'First listing created' : 'Create your first listing',
+        description: !hasListings.value ? 'Add a product or service and send it for review.' : hasPublishedListings.value ? 'Your listing is live on Merrivanta.' : 'Your listing is saved or waiting for review.',
+        complete: hasListings.value,
+    },
+    {
+        title: 'Welcome your first customer',
+        description: hasCustomerOrder.value ? 'Your first paid customer order has arrived.' : 'A paid customer order will mark this step complete.',
+        complete: hasCustomerOrder.value,
+    },
+]);
+
+const upcoming = computed(() => [
+    {
+        title: 'Listings',
+        state: props.listingCount ? `${props.listingCount} ${props.listingCount === 1 ? 'listing' : 'listings'}` : 'Not started',
+        description: props.publishedListingCount ? `${props.publishedListingCount} live on the marketplace.` : 'Create products or services and submit them for review.',
+    },
+    { title: 'Orders', state: `${props.ordersCount} ${props.ordersCount === 1 ? 'order' : 'orders'}`, description: 'Paid orders from customers buying your products and services.' },
+    { title: 'Your earnings', state: 'Held until delivery confirmation', description: 'Delivery fees belong to you. Earnings become payout eligible after both sides confirm delivery.' },
+]);
+</script>
+
+<template>
+    <SellerWorkspaceLayout :page="workspacePage" active="dashboard">
+        <main class="mx-auto max-w-7xl px-5 py-10 sm:py-14 lg:px-8">
+            <div class="flex flex-col justify-between gap-6 border-b border-[#E7E0D2] pb-8 sm:flex-row sm:items-end">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-[0.18em] text-[#8A7448]">Your seller workspace</p>
+                    <h1 class="mt-3 font-serif text-4xl leading-tight tracking-tight text-[#183E35] sm:text-5xl">Good to see you, {{ firstName }}.</h1>
+                    <p class="mt-3 text-sm leading-6 text-[#73776F]">A calm place to grow <span class="font-semibold text-[#343A34]">{{ businessName }}</span> · {{ businessCategory }}.</p>
+                </div>
+                <span class="inline-flex w-fit items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-semibold" :class="isSellerApproved ? 'border-[#D9B879]/60 bg-[#FBF8EF] text-[#6D5B35]' : 'border-[#E4D2A9] bg-[#FBF7EA] text-[#6D5B35]'"><span class="size-1.5 rounded-full bg-[#9C8144]"></span> {{ applicationStatusLabel }}</span>
+            </div>
+
+            <p v-if="!isSellerApproved" class="mt-6 rounded-2xl border border-[#E4D2A9] bg-[#FBF7EA] px-5 py-4 text-sm leading-6 text-[#6D5B35]">Your application is with our team for review. Your dashboard and application status will stay available here while seller tools remain locked.</p>
+
+            <section class="mt-8 grid gap-5 lg:grid-cols-[1.35fr_.65fr]">
+                <div class="relative isolate overflow-hidden rounded-[1.75rem] bg-[#183E35] p-7 text-[#FAF7EF] sm:p-10">
+                    <div class="pointer-events-none absolute -right-14 -top-28 -z-10 size-80 rounded-full border border-[#D9B879]/20"></div>
+                    <div class="pointer-events-none absolute -right-2 -top-16 -z-10 size-56 rounded-full border border-[#D9B879]/20"></div>
+                    <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D9B879]">Your next chapter</p>
+                    <h2 class="mt-4 max-w-xl font-serif text-3xl leading-tight sm:text-4xl">{{ hasPublishedListings ? 'Your first listing is live.' : hasListings ? 'Your collection is taking shape.' : 'Let’s make your first listing something worth finding.' }}</h2>
+                    <p class="mt-4 max-w-lg text-sm leading-7 text-[#FAF7EF]/75">{{ isSellerApproved ? 'Manage the products and services you offer. Our team reviews submitted changes before they appear in the marketplace.' : 'Your dashboard is ready. Seller tools unlock after your application is approved.' }}</p>
+                    <a v-if="isSellerApproved" :href="listingIndexUrl" class="mt-7 inline-flex items-center gap-2 rounded-full bg-[#D9B879] px-5 py-3 text-sm font-semibold text-[#183E35] transition hover:bg-[#E7C98F]">Manage your listings <span aria-hidden="true">→</span></a>
+                    <a v-else :href="applicationUrl" class="mt-7 inline-flex items-center gap-2 rounded-full bg-[#D9B879] px-5 py-3 text-sm font-semibold text-[#183E35] transition hover:bg-[#E7C98F]">View application <span aria-hidden="true">→</span></a>
+                </div>
+
+                <aside class="rounded-[1.75rem] border border-[#E7E0D2] bg-white p-7 sm:p-8">
+                    <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8A7448]">Getting started</p>
+                    <h2 class="mt-3 font-serif text-2xl text-[#183E35]">A thoughtful start</h2>
+                    <ol class="mt-6 grid gap-5">
+                        <li v-for="(step, index) in steps" :key="step.title" class="flex gap-3">
+                            <span class="grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold" :class="step.complete ? 'bg-[#183E35] text-white' : index === 1 && isSellerApproved ? 'border border-[#D9B879] text-[#8A7448]' : 'border border-[#D9DED5] text-[#89928B]'">{{ step.complete ? '✓' : index + 1 }}</span>
+                            <span><strong class="block text-sm font-semibold text-[#343A34]">{{ step.title }}</strong><span class="mt-1 block text-xs leading-5 text-[#73776F]">{{ step.description }}</span></span>
+                        </li>
+                    </ol>
+                </aside>
+            </section>
+
+            <section class="mt-8 grid gap-4 sm:grid-cols-3">
+                <article v-for="item in upcoming" :key="item.title" class="rounded-2xl border border-[#E7E0D2] bg-white p-5">
+                    <p class="text-xs font-semibold text-[#73776F]">{{ item.title }}</p>
+                    <p class="mt-3 font-serif text-2xl text-[#183E35]">{{ item.state }}</p>
+                    <p class="mt-1 text-xs leading-5 text-[#89928B]">{{ item.description }}</p>
+                </article>
+            </section>
+        </main>
+    </SellerWorkspaceLayout>
+</template>

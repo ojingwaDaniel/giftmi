@@ -1,0 +1,114 @@
+<?php
+
+namespace App\Http\Controllers\Marketplace;
+
+use App\Http\Controllers\Controller;
+use App\Models\MarketplaceListing;
+use App\Models\SellerProfile;
+use App\SellerApplicationStatus;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+
+class SellerProfileController extends Controller
+{
+    public function index(): View
+    {
+        $sellers = SellerProfile::query()
+            ->where('status', SellerApplicationStatus::Approved)
+            ->with('businessCategory')
+            ->withCount(['listings' => fn ($query) => $query->published()])
+            ->latest('reviewed_at')
+            ->paginate(12);
+
+        return view('marketplace.sellers.index', compact('sellers'));
+    }
+
+    public function brandAsset(SellerProfile $sellerProfile, string $asset): BinaryFileResponse
+    {
+        abort_unless($sellerProfile->status === SellerApplicationStatus::Approved, 404);
+
+        $path = match ($asset) {
+            'logo' => $sellerProfile->business_logo_path,
+            'banner' => $sellerProfile->business_banner_path,
+            default => null,
+        };
+
+        abort_unless($path, 404);
+
+        $disk = Storage::disk('local');
+        abort_unless($disk->exists($path), 404);
+
+        return response()->file($disk->path($path), [
+            'Cache-Control' => 'public, max-age=3600',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function __invoke(Request $request, SellerProfile $sellerProfile): View
+    {
+        abort_unless($sellerProfile->status === SellerApplicationStatus::Approved, 404);
+
+        $sellerProfile->load('businessCategory');
+        $listings = $sellerProfile->listings()
+            ->published()
+            ->with('categoryRecord:id,name,slug')
+            ->withAvg(['reviews' => fn ($query) => $query->where('is_visible', true)], 'rating')
+            ->withCount(['reviews' => fn ($query) => $query->where('is_visible', true)])
+            ->latest('reviewed_at')
+            ->get();
+        $customer = $request->user();
+        $isCustomer = $customer?->hasRole('customer') ?? false;
+        $isFollowing = $isCustomer && $customer->followedSellers()->whereKey($sellerProfile->id)->exists();
+        $wishlistedListingIds = $isCustomer
+            ? ($customer->customerWishlist?->items()->pluck('marketplace_listing_id')->map(fn ($id): int => (int) $id)->all() ?? [])
+            : [];
+
+        return view('marketplace.sellers.show', [
+            'page' => [
+                'sellerId' => $sellerProfile->id,
+                'name' => $sellerProfile->business_name,
+                'description' => $sellerProfile->business_description,
+                'category' => $sellerProfile->businessCategory?->name ?? str($sellerProfile->business_category)->replace('-', ' ')->headline()->toString(),
+                'logoUrl' => $sellerProfile->business_logo_path ? route('marketplace.sellers.asset', [$sellerProfile, 'logo']) : null,
+                'bannerUrl' => $sellerProfile->business_banner_path ? route('marketplace.sellers.asset', [$sellerProfile, 'banner']) : null,
+                'listingCount' => $listings->count(),
+                'isCustomer' => $isCustomer,
+                'isFollowing' => $isFollowing,
+                'followUrl' => route('customer.sellers.follow', $sellerProfile),
+                'unfollowUrl' => route('customer.sellers.unfollow', $sellerProfile),
+                'loginUrl' => route('login'),
+                'registerUrl' => route('register', ['account_type' => 'customer']),
+                'csrfToken' => csrf_token(),
+                'homeUrl' => route('home'),
+                'cartUrl' => route('cart.index'),
+                'wishlistedListingIds' => $wishlistedListingIds,
+                'listings' => $listings->map(fn (MarketplaceListing $listing): array => [
+                    'id' => $listing->id,
+                    'type' => $listing->type->value,
+                    'title' => $listing->title,
+                    'description' => $listing->description,
+                    'category' => $listing->categoryRecord?->name ?? str($listing->category)->replace('_', ' ')->headline()->toString(),
+                    'price' => (float) $listing->price,
+                    'currency' => $listing->currency,
+                    'durationMinutes' => $listing->duration_minutes,
+                    'serviceLocation' => $listing->service_location,
+                    'rating' => (float) ($listing->reviews_avg_rating ?? 0),
+                    'reviewCount' => (int) $listing->reviews_count,
+                    'cartUrl' => route('customer.cart.store', $listing),
+                    'wishlistUrl' => route('customer.wishlist.store', $listing),
+                    'wishlistRemoveUrl' => route('customer.wishlist.destroy', $listing),
+                    'imageUrls' => collect([$listing->image_path, ...($listing->image_gallery ?? [])])
+                        ->filter()
+                        ->map(fn (string $path): string => Storage::disk('public')->url($path))
+                        ->values()
+                        ->all(),
+                    'imageUrl' => $listing->image_path
+                        ? Storage::disk('public')->url($listing->image_path)
+                        : asset($listing->type->value === 'product' ? 'images/gift-set.svg' : 'images/event-styling.svg'),
+                ])->all(),
+            ],
+        ]);
+    }
+}

@@ -1,0 +1,30 @@
+<?php
+
+namespace App\Http\Controllers\Seller;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class DashboardController extends Controller
+{
+    public function __invoke(Request $request): View
+    {
+        $sellerProfile = $request->user()->sellerProfile()->with('businessCategory')->firstOrFail();
+        $listingCount = $sellerProfile->listings()->count();
+        $publishedListingCount = $sellerProfile->listings()
+            ->where('status', 'published')
+            ->count();
+
+        return view('seller.dashboard', [
+            'sellerProfile' => $sellerProfile,
+            'listingCount' => $listingCount,
+            'publishedListingCount' => $publishedListingCount,
+            'ordersCount' => $sellerProfile->sellerOrders()->whereHas('order', fn ($query) => $query->where('payment_status', 'paid'))->count(),
+            'listingIndexUrl' => route('seller.listings.index'),
+            'ordersUrl' => route('seller.orders.index'),
+            'payoutUrl' => route('seller.payouts.index'),
+            'applicationUrl' => route('seller.application.create'),
+        ]);
+    }
+}

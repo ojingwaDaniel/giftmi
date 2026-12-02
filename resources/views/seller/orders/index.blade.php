@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="csrf-token" content="{{ csrf_token() }}"><title>Seller orders | Merrivanta</title>@vite(['resources/css/app.css', 'resources/js/app.js'])</head>
+<body class="min-h-screen bg-[#FAF7EF] font-sans text-[#242824] antialiased">
+<div class="min-h-screen lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
+    <aside class="bg-[#183E35] text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col">
+        <div class="flex items-center justify-between px-5 py-5 lg:py-7"><a href="{{ $homeUrl }}" class="flex items-center gap-3"><img src="{{ asset('images/merrivanta-wordmark.webp') }}" alt="Merrivanta" class="h-9 w-auto rounded-lg bg-[#FAF7EF] px-1.5"><span class="text-[10px] font-semibold uppercase tracking-[.19em] text-[#D9B879]">Seller studio</span></a><form class="lg:hidden" method="post" action="{{ $logoutUrl }}">@csrf<button class="text-xs" type="submit">Sign out</button></form></div>
+        <p class="px-6 pt-5 text-[10px] font-semibold uppercase tracking-[.2em] text-white/40">Workspace</p>
+        <nav class="grid gap-1 px-3 py-3 text-sm" aria-label="Seller workspace">
+            <a href="{{ $dashboardUrl }}" class="rounded-xl px-3 py-3 text-white/65 hover:bg-white/5 hover:text-white">◫　Overview</a>
+            <a href="{{ $listingUrl }}" class="rounded-xl px-3 py-3 text-white/65 hover:bg-white/5 hover:text-white">◇　Your listings</a>
+            <a href="{{ $ordersUrl }}" class="rounded-xl bg-white/10 px-3 py-3 font-semibold text-white">▤　Orders</a>
+            <a href="{{ $payoutUrl }}" class="rounded-xl px-3 py-3 text-white/65 hover:bg-white/5 hover:text-white">₦　Payouts</a>
+        </nav>
+        <div class="mt-auto hidden border-t border-white/10 px-5 py-5 lg:block"><a href="{{ $homeUrl }}" class="text-xs text-white/55">View marketplace ↗</a><form class="mt-4" method="post" action="{{ $logoutUrl }}">@csrf<button class="text-xs font-semibold text-white/75" type="submit">Sign out →</button></form></div>
+    </aside>
+    <main class="mx-auto w-full max-w-7xl px-5 py-10 sm:px-8 sm:py-14">
+        <p class="text-[10px] font-bold uppercase tracking-[.18em] text-[#8A7448]">{{ $sellerProfile->business_name }}</p><h1 class="mt-2 font-serif text-4xl text-[#183E35]">Customer orders</h1><p class="mt-2 max-w-2xl text-sm leading-6 text-[#73776F]">Every order below is paid. Keep the customer updated and deliver within five days. Your product earnings and delivery fees stay held until delivery is confirmed.</p>
+        @if (session('status'))<p class="mt-5 rounded-xl border border-[#C7D7C7] bg-[#EDF3EA] px-4 py-3 text-sm text-[#183E35]">{{ session('status') }}</p>@endif
+        <section class="mt-7 grid gap-4">
+            @forelse ($orders as $sellerOrder)
+                <article class="rounded-2xl border border-[#E7E0D2] bg-white p-5 sm:p-7">
+                    <header class="flex flex-wrap items-start justify-between gap-4 border-b border-[#EEE9DF] pb-4"><div><p class="text-[10px] font-bold uppercase tracking-wide text-[#8A7448]">{{ $sellerOrder->order->order_number }}</p><h2 class="mt-1 font-serif text-2xl text-[#183E35]">{{ $sellerOrder->order->user->name }}</h2><p class="mt-1 text-xs text-[#89928B]">{{ $sellerOrder->order->user->email }} · {{ $sellerOrder->order->placed_at?->format('M j, Y g:i A') }}</p></div><span class="rounded-full bg-[#F2EEDF] px-3 py-1.5 text-xs font-semibold text-[#6D5B35]">{{ str($sellerOrder->status)->replace('_', ' ')->headline() }}</span></header>
+                    <div class="grid gap-5 py-5 lg:grid-cols-[1fr_18rem]"><div class="space-y-3">@foreach ($sellerOrder->items as $item)<div class="flex justify-between gap-4 text-sm"><span>{{ $item->listing_title }} × {{ $item->quantity }}</span><span class="font-semibold">₦{{ number_format((float) $item->total, 2) }}</span></div>@endforeach<p class="border-t border-[#EEE9DF] pt-3 text-xs leading-5 text-[#73776F]">Deliver to: {{ $sellerOrder->order->delivery_address }}, {{ $sellerOrder->order->delivery_city }}, {{ $sellerOrder->order->delivery_state }}. {{ $sellerOrder->order->delivery_address_line_2 }}</p><p class="text-xs font-semibold {{ $sellerOrder->delivery_due_at?->isPast() && $sellerOrder->status !== 'delivered' ? 'text-[#A34434]' : 'text-[#6D5B35]' }}">Delivery deadline: {{ $sellerOrder->delivery_due_at?->format('M j, Y') }}{{ $sellerOrder->delivery_due_at?->isPast() && $sellerOrder->status !== 'delivered' ? ' · Overdue' : '' }}</p></div>
+                        <aside class="rounded-xl bg-[#F7F5EF] p-4"><p class="text-[10px] font-bold uppercase tracking-wide text-[#8A7448]">Seller earnings</p><p class="mt-2 font-serif text-2xl text-[#183E35]">₦{{ number_format((float) $sellerOrder->seller_amount, 2) }}</p><p class="mt-1 text-xs text-[#73776F]">Includes ₦{{ number_format((float) $sellerOrder->delivery_amount, 2) }} delivery fee · payout {{ $sellerOrder->payout_status }}</p></aside>
+                    </div>
+                    @if ($sellerOrder->status !== 'delivered')<form method="post" action="{{ route('seller.orders.status', $sellerOrder) }}" class="flex flex-wrap items-center gap-3 border-t border-[#EEE9DF] pt-4" data-confirm-action data-confirm-title="Send this delivery update?" data-confirm-message="The customer will be emailed about this status change. Marking an order delivered starts the customer confirmation and payout eligibility process." data-confirm-button="Save delivery status" data-confirm-eyebrow="Order update" data-confirm-icon="✓">@csrf @method('PATCH')<label class="text-xs font-semibold text-[#53645D]">Delivery status<select name="status" required class="ml-2 rounded-full border border-[#DDD7C9] bg-white px-4 py-2 text-xs"><option value="">Choose an update</option>@if ($sellerOrder->status === 'processing')<option value="dispatched">Dispatched</option>@endif<option value="delivered">Delivered</option></select></label><button class="rounded-full bg-[#183E35] px-4 py-2 text-xs font-semibold text-white">Save status</button></form>@elseif (! $sellerOrder->customer_confirmed_at)<p class="border-t border-[#EEE9DF] pt-4 text-xs font-semibold text-[#6D5B35]">Waiting for the customer to confirm delivery before this payout becomes eligible.</p>@else<p class="border-t border-[#EEE9DF] pt-4 text-xs font-semibold text-[#315D52]">Customer confirmed delivery · payout eligible.</p>@endif
+                </article>
+            @empty<div class="rounded-2xl border border-dashed border-[#D8D2C5] bg-white/70 px-6 py-14 text-center"><h2 class="font-serif text-2xl text-[#183E35]">No paid orders yet</h2><p class="mt-2 text-sm text-[#73776F]">We’ll email you as soon as a customer purchases one of your listings.</p></div>@endforelse
+        </section>
+        <div class="mt-6">{{ $orders->links() }}</div>
+    </main>
+</div>
+</body></html>

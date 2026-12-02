@@ -1,0 +1,425 @@
+<script setup>
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+
+const props = defineProps({
+    isAuthenticated: { type: Boolean, default: false },
+    canShop: { type: Boolean, default: false },
+    cartUrl: { type: String, default: '/cart' },
+    cartCount: { type: Number, default: 0 },
+    wishlistUrl: { type: String, default: '/login' },
+    wishlistCount: { type: Number, default: 0 },
+    wishlistedListingIds: { type: Array, default: () => [] },
+    followedSellerIds: { type: Array, default: () => [] },
+    accountDashboardUrl: { type: String, default: '/login' },
+    userName: { type: String, default: '' },
+    homeUrl: { type: String, default: '/' },
+    loginUrl: { type: String, default: '/login' },
+    registerUrl: { type: String, default: '/register' },
+    logoutUrl: { type: String, default: '/logout' },
+    logoUrl: { type: String, default: '/images/merrivanta-wordmark.webp' },
+    sellerApplicationUrl: { type: String, default: '/login' },
+    sellersUrl: { type: String, default: '/makers' },
+    csrfToken: { type: String, default: '' },
+    initialSearch: { type: String, default: '' },
+    listings: { type: Array, default: () => [] },
+    occasions: { type: Array, default: () => [] },
+    categories: { type: Array, default: () => [] },
+    statusMessage: { type: String, default: '' },
+});
+
+const searchTerm = ref(props.initialSearch);
+const selectedOccasion = ref('');
+const selectedCategory = ref('');
+const cartCount = ref(props.cartCount);
+const wishlistCount = ref(props.wishlistCount);
+const wishlistedListingIds = ref(new Set(props.wishlistedListingIds));
+const followedSellerIds = ref(new Set(props.followedSellerIds));
+const addingListingId = ref(null);
+const recentlyAddedListingId = ref(null);
+const cartCountPulse = ref(false);
+const cartFeedback = ref('');
+const cartFeedbackError = ref(false);
+const categoryRail = ref(null);
+const imageIndexes = ref({});
+const canScrollCategoriesBack = ref(false);
+const canScrollCategoriesForward = ref(false);
+const mobileMenuOpen = ref(false);
+const currentYear = new Date().getFullYear();
+let cartFeedbackTimer;
+let cartPulseTimer;
+let addedButtonTimer;
+let galleryObserver;
+const galleryTimers = new Map();
+
+function updateCategoryScroll() {
+    const rail = categoryRail.value;
+
+    if (!rail) {
+        return;
+    }
+
+    canScrollCategoriesBack.value = rail.scrollLeft > 4;
+    canScrollCategoriesForward.value = rail.scrollLeft + rail.clientWidth < rail.scrollWidth - 4;
+}
+
+function scrollCategories(direction) {
+    categoryRail.value?.scrollBy({ left: direction * 280, behavior: 'smooth' });
+}
+
+onMounted(() => {
+    updateCategoryScroll();
+    window.addEventListener('resize', updateCategoryScroll);
+    galleryObserver = new IntersectionObserver((entries) => entries.forEach((entry) => {
+        const listingId = Number(entry.target.dataset.listingId);
+        if (entry.isIntersecting && !galleryTimers.has(listingId)) {
+            galleryTimers.set(listingId, window.setInterval(() => {
+                const count = Number(entry.target.dataset.imageCount);
+                if (count > 1) imageIndexes.value = { ...imageIndexes.value, [listingId]: ((imageIndexes.value[listingId] || 0) + 1) % count };
+            }, 3000));
+        } else if (!entry.isIntersecting && galleryTimers.has(listingId)) {
+            window.clearInterval(galleryTimers.get(listingId));
+            galleryTimers.delete(listingId);
+        }
+    }), { threshold: 0.65 });
+    document.querySelectorAll('[data-listing-gallery="true"]').forEach((element) => galleryObserver.observe(element));
+});
+
+onBeforeUnmount(() => {
+    window.removeEventListener('resize', updateCategoryScroll);
+    window.clearTimeout(cartFeedbackTimer);
+    window.clearTimeout(cartPulseTimer);
+    window.clearTimeout(addedButtonTimer);
+    galleryObserver?.disconnect();
+    galleryTimers.forEach((timer) => window.clearInterval(timer));
+    galleryTimers.clear();
+});
+
+async function addToBag(event, listing) {
+    const form = event.currentTarget;
+    addingListingId.value = listing.id;
+
+    try {
+        const response = await fetch(form.action, {
+            method: 'POST',
+            body: new FormData(form),
+            headers: {
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+        });
+        const result = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            throw new Error(result.message || 'This item could not be added. Please try again.');
+        }
+
+        cartCount.value = result.cartCount;
+        recentlyAddedListingId.value = listing.id;
+        cartCountPulse.value = true;
+        cartFeedbackError.value = false;
+        cartFeedback.value = `${listing.title} added to your bag.`;
+        window.clearTimeout(cartFeedbackTimer);
+        window.clearTimeout(cartPulseTimer);
+        window.clearTimeout(addedButtonTimer);
+        cartFeedbackTimer = window.setTimeout(() => { cartFeedback.value = ''; }, 3200);
+        cartPulseTimer = window.setTimeout(() => { cartCountPulse.value = false; }, 600);
+        addedButtonTimer = window.setTimeout(() => { recentlyAddedListingId.value = null; }, 1300);
+    } catch (error) {
+        cartFeedbackError.value = true;
+        cartFeedback.value = error instanceof Error ? error.message : 'This item could not be added. Please try again.';
+        window.clearTimeout(cartFeedbackTimer);
+        cartFeedbackTimer = window.setTimeout(() => { cartFeedback.value = ''; }, 4200);
+    } finally {
+        addingListingId.value = null;
+    }
+}
+
+function categoryLabel(category) {
+    return category.replaceAll('_', ' ').replace(/\b\w/g, (character) => character.toUpperCase());
+}
+
+async function toggleWishlist(event, listing) {
+    const saved = wishlistedListingIds.value.has(listing.id);
+    const response = await fetch(saved ? listing.wishlistRemoveUrl : listing.wishlistUrl, {
+        method: saved ? 'DELETE' : 'POST',
+        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': props.csrfToken },
+    });
+    if (!response.ok) return;
+    const next = new Set(wishlistedListingIds.value);
+    saved ? next.delete(listing.id) : next.add(listing.id);
+    wishlistedListingIds.value = next;
+    wishlistCount.value = Math.max(0, wishlistCount.value + (saved ? -1 : 1));
+    cartFeedback.value = saved ? 'Removed from your wishlist.' : 'Saved to your wishlist.';
+    cartFeedbackError.value = false;
+    window.clearTimeout(cartFeedbackTimer);
+    cartFeedbackTimer = window.setTimeout(() => { cartFeedback.value = ''; }, 2500);
+}
+
+async function toggleFollow(listing) {
+    const following = followedSellerIds.value.has(listing.sellerProfileId);
+    const response = await fetch(following ? listing.unfollowUrl : listing.followUrl, {
+        method: following ? 'DELETE' : 'POST',
+        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': props.csrfToken },
+    });
+    if (!response.ok) return;
+    const next = new Set(followedSellerIds.value);
+    following ? next.delete(listing.sellerProfileId) : next.add(listing.sellerProfileId);
+    followedSellerIds.value = next;
+}
+
+const giftIdeas = computed(() => props.listings
+    .filter((listing) => listing.type === 'product')
+    .map((listing) => ({
+        ...listing,
+        name: listing.title,
+        maker: listing.sellerName,
+        image: listing.imageUrl || '/images/gift-set.svg',
+        images: listing.imageUrls?.length ? listing.imageUrls.slice(0, 5) : [listing.imageUrl || '/images/gift-set.svg'],
+    })));
+
+const visibleGiftIdeas = computed(() => {
+    const query = searchTerm.value.trim().toLocaleLowerCase();
+
+    return giftIdeas.value.filter((gift) => {
+        const matchesQuery = query === '' || [gift.name, gift.maker, gift.category, gift.description]
+            .some((value) => value.toLocaleLowerCase().includes(query));
+        const chosenOccasion = props.occasions.find((occasion) => String(occasion.id) === selectedOccasion.value);
+        const matchesOccasion = !chosenOccasion
+            || gift.occasionIds?.includes(chosenOccasion.id)
+            || chosenOccasion.categorySlugs?.includes(gift.categorySlug);
+        const matchesCategory = selectedCategory.value === '' || gift.categorySlug === selectedCategory.value;
+
+        return matchesQuery && matchesOccasion && matchesCategory;
+    });
+});
+
+const experiences = computed(() => props.listings
+    .filter((listing) => listing.type === 'service')
+    .filter((experience) => {
+        const chosenOccasion = props.occasions.find((occasion) => String(occasion.id) === selectedOccasion.value);
+
+        return !chosenOccasion
+            || experience.occasionIds?.includes(chosenOccasion.id)
+            || chosenOccasion.categorySlugs?.includes(experience.categorySlug);
+    })
+    .map((listing) => ({
+        ...listing,
+        name: listing.title,
+        description: categoryLabel(listing.category),
+        image: listing.imageUrl || '/images/event-styling.svg',
+        images: listing.imageUrls?.length ? listing.imageUrls.slice(0, 5) : [listing.imageUrl || '/images/event-styling.svg'],
+        alt: listing.title,
+    })));
+
+function formatPrice(price) {
+    return new Intl.NumberFormat('en-NG', {
+        style: 'currency',
+        currency: 'NGN',
+        maximumFractionDigits: 2,
+    }).format(Number(price));
+}
+
+function chooseOccasion(occasion) {
+    selectedOccasion.value = selectedOccasion.value === String(occasion.id) ? '' : String(occasion.id);
+    selectedCategory.value = '';
+    searchTerm.value = '';
+    document.getElementById('gifts')?.scrollIntoView({ behavior: 'smooth' });
+}
+
+function scrollToGifts() {
+    selectedOccasion.value = '';
+    selectedCategory.value = '';
+    document.getElementById('gifts')?.scrollIntoView({ behavior: 'smooth' });
+}
+
+function handleImageError(event) {
+    event.target.classList.add('invisible');
+}
+</script>
+
+<template>
+    <div class="min-h-screen bg-[#FAF7EF] font-sans text-[#242824] antialiased">
+        <div class="bg-[#183E35] px-4 py-2 text-center text-xs font-medium tracking-wide text-white sm:text-sm">
+            Thoughtful gifting, made easy. Discover independent Nigerian makers.
+        </div>
+
+        <header class="sticky top-0 z-30 border-b border-[#E7E0D2] bg-[#FAF7EF]/95 backdrop-blur">
+            <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4 lg:px-8">
+                <a :href="homeUrl" class="flex shrink-0 items-center gap-2.5" aria-label="Merrivanta home">
+                    <img :src="logoUrl" alt="Merrivanta — Make Every Moment Giftable" class="h-12 w-auto max-w-52 object-contain mix-blend-multiply">
+                </a>
+
+                <nav class="hidden items-center gap-8 text-sm font-medium text-[#53645d] lg:flex" aria-label="Main navigation">
+                    <a class="transition hover:text-[#D9B879]" href="#gifts">Shop gifts</a>
+                    <a class="transition hover:text-[#D9B879]" href="#services">Experiences</a>
+                    <a class="transition hover:text-[#D9B879]" href="#occasions">By occasion</a>
+                    <a class="transition hover:text-[#D9B879]" :href="sellersUrl">Our sellers</a>
+                    <a class="transition hover:text-[#D9B879]" href="#sellers">For sellers</a>
+                </nav>
+
+                <div class="hidden items-center gap-3 sm:flex">
+                    <a :href="cartUrl" class="relative inline-flex items-center gap-2 rounded-lg border border-[#E7E0D2] px-3.5 py-2 text-sm font-semibold text-[#183E35] transition hover:border-[#CBB47E] hover:bg-white" aria-label="Shopping bag">
+                        <svg class="size-[18px]" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 8h14l1 12H4L5 8Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 9V6a3 3 0 0 1 6 0v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                        <span>Bag</span><span v-if="cartCount > 0" class="grid min-w-5 place-items-center rounded-full bg-[#183E35] px-1.5 py-0.5 text-[10px] font-bold text-white" :class="{ 'bag-count-pulse': cartCountPulse }">{{ cartCount }}</span>
+                    </a>
+                    <a v-if="canShop" :href="wishlistUrl" class="relative grid size-10 place-items-center rounded-lg border border-[#E7E0D2] text-[#183E35] transition hover:border-[#CBB47E] hover:bg-white" aria-label="Your wishlist" title="Wishlist"><svg class="size-[18px]" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.8 8.7c0 4.1-8.8 10-8.8 10s-8.8-5.9-8.8-10A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.8 2.3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span v-if="wishlistCount > 0" class="absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-[#183E35] px-1 text-[9px] font-bold text-white">{{ wishlistCount }}</span></a>
+                    <template v-if="isAuthenticated">
+                        <span class="max-w-32 truncate text-sm text-[#53645d]">Hi, {{ userName }}</span>
+                        <a :href="accountDashboardUrl" class="rounded-lg border border-[#D9B879] px-4 py-2 text-sm font-semibold text-[#183E35] transition hover:bg-[#F0EBDD]">Dashboard</a>
+                        <form method="post" :action="logoutUrl">
+                            <input type="hidden" name="_token" :value="csrfToken">
+                            <button class="rounded-lg border border-[#D9B879] px-4 py-2 text-sm font-semibold text-[#183E35] transition hover:bg-[#183E35] hover:text-white" type="submit">Sign out</button>
+                        </form>
+                    </template>
+                    <template v-else>
+                        <a :href="loginUrl" class="rounded-lg px-4 py-2 text-sm font-semibold transition hover:bg-[#F0EBDD]">Sign in</a>
+                        <a :href="registerUrl" class="rounded-lg bg-[#183E35] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#28584D]">Create account</a>
+                    </template>
+                </div>
+
+                <div class="relative sm:hidden">
+                    <button class="grid size-10 place-items-center rounded-full border border-[#ded9d0]" type="button" :aria-expanded="mobileMenuOpen" aria-controls="mobile-navigation" aria-label="Toggle navigation" @click="mobileMenuOpen = !mobileMenuOpen">
+                        <svg class="size-5" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                    </button>
+                    <nav v-if="mobileMenuOpen" id="mobile-navigation" class="absolute right-0 top-12 flex w-56 flex-col gap-1 rounded-2xl border border-[#E7E0D2] bg-white p-3 text-sm shadow-xl" aria-label="Mobile navigation">
+                        <a class="flex items-center justify-between rounded-xl px-3 py-2.5 font-semibold text-[#183E35] hover:bg-[#F2EEDF]" :href="cartUrl" @click="mobileMenuOpen = false"><span>Shopping bag</span><span v-if="cartCount > 0" class="rounded-full bg-[#183E35] px-2 py-0.5 text-[10px] text-white">{{ cartCount }}</span></a>
+                        <a v-if="canShop" class="flex items-center justify-between rounded-xl px-3 py-2.5 font-semibold text-[#183E35] hover:bg-[#F2EEDF]" :href="wishlistUrl" @click="mobileMenuOpen = false"><span>Wishlist</span><span v-if="wishlistCount" class="rounded-full bg-[#183E35] px-2 py-0.5 text-[10px] text-white">{{ wishlistCount }}</span></a>
+                        <a class="rounded-xl px-3 py-2.5 hover:bg-[#F2EEDF]" href="#gifts" @click="mobileMenuOpen = false">Shop gifts</a>
+                        <a class="rounded-xl px-3 py-2.5 hover:bg-[#F2EEDF]" href="#services" @click="mobileMenuOpen = false">Experiences</a>
+                        <a class="rounded-xl px-3 py-2.5 hover:bg-[#F2EEDF]" href="#occasions" @click="mobileMenuOpen = false">By occasion</a>
+                        <a class="rounded-xl px-3 py-2.5 hover:bg-[#F2EEDF]" :href="sellersUrl" @click="mobileMenuOpen = false">Our sellers</a>
+                        <a class="rounded-xl px-3 py-2.5 hover:bg-[#F2EEDF]" href="#sellers" @click="mobileMenuOpen = false">For sellers</a>
+                        <template v-if="isAuthenticated">
+                            <span class="px-3 py-2 text-[#78847d]">Hi, {{ userName }}</span>
+                            <a class="rounded-xl px-3 py-2.5 font-semibold text-[#183E35] hover:bg-[#F2EEDF]" :href="accountDashboardUrl">Go to dashboard</a>
+                            <form method="post" :action="logoutUrl">
+                                <input type="hidden" name="_token" :value="csrfToken">
+                                <button class="w-full rounded-xl px-3 py-2.5 text-left font-semibold text-[#183E35] hover:bg-[#F2EEDF]" type="submit">Sign out</button>
+                            </form>
+                        </template>
+                        <template v-else>
+                            <a class="rounded-xl px-3 py-2.5 hover:bg-[#F2EEDF]" :href="loginUrl">Sign in</a>
+                            <a class="rounded-xl bg-[#183E35] px-3 py-2.5 font-semibold text-white" :href="registerUrl">Create account</a>
+                        </template>
+                    </nav>
+                </div>
+            </div>
+        </header>
+
+        <p v-if="statusMessage" role="status" class="mx-auto mt-4 max-w-7xl rounded-xl border border-[#C7D7C7] bg-[#EDF3EA] px-5 py-3 text-sm text-[#183E35]">{{ statusMessage }}</p>
+        <Transition enter-active-class="transition duration-300 ease-out" enter-from-class="translate-y-3 opacity-0" enter-to-class="translate-y-0 opacity-100" leave-active-class="transition duration-200 ease-in" leave-from-class="translate-y-0 opacity-100" leave-to-class="translate-y-2 opacity-0">
+            <div v-if="cartFeedback" class="fixed bottom-5 right-5 z-50 flex max-w-sm items-center gap-3 rounded-2xl border bg-white px-4 py-3.5 text-sm shadow-[0_16px_50px_-20px_rgba(24,62,53,.45)]" :class="cartFeedbackError ? 'border-[#E4D2CF] text-[#A34434]' : 'border-[#D7E4D6] text-[#183E35]'" role="status" aria-live="polite">
+                <span class="grid size-8 shrink-0 place-items-center rounded-full" :class="cartFeedbackError ? 'bg-[#FFF0EC]' : 'bg-[#EDF3EA]'" aria-hidden="true">{{ cartFeedbackError ? '!' : '✓' }}</span>
+                <span class="font-medium">{{ cartFeedback }}</span>
+                <a :href="cartUrl" class="ml-1 shrink-0 text-xs font-bold underline decoration-[#D9B879] underline-offset-4">View bag</a>
+            </div>
+        </Transition>
+
+        <main>
+            <section class="mx-auto grid max-w-[90rem] items-center gap-10 px-5 pb-14 pt-10 sm:px-8 sm:pb-20 lg:grid-cols-[0.82fr_1.18fr] lg:gap-8 lg:px-12 lg:pb-24 lg:pt-16">
+                <div class="max-w-xl">
+                    <p class="mb-6 inline-flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.22em] text-[#8A7448]"><span class="h-px w-8 bg-[#D9B879]"></span> A little more thoughtful</p>
+                    <h1 class="max-w-xl font-serif text-[3.4rem] leading-[0.99] tracking-[-0.045em] text-[#183E35] sm:text-7xl lg:text-[5.7rem]">Make every<br>moment <span class="font-normal italic text-[#8A7448]">giftable.</span></h1>
+                    <p class="mt-7 max-w-md text-base leading-8 text-[#62685F] sm:text-lg">Find the kind of gift that says, “I know you.” Discover beautiful objects and memorable experiences from independent Nigerian makers.</p>
+                    <form class="mt-8 flex max-w-lg items-center gap-2 rounded-xl border border-[#DDD7C9] bg-white p-2 shadow-[0_16px_50px_-32px_rgba(24,62,53,.45)]" role="search" @submit.prevent="scrollToGifts">
+                        <svg class="ml-3 size-5 shrink-0 text-[#839088]" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.6"/><path d="m16 16 4.2 4.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                        <label class="sr-only" for="gift-search">Search gift ideas</label>
+                        <input id="gift-search" v-model="searchTerm" class="min-w-0 flex-1 border-0 bg-transparent px-1 py-2 text-sm outline-none placeholder:text-[#9ba49e] focus:ring-0" type="search" placeholder="Try ‘birthday gift for mum’">
+                        <button class="shrink-0 rounded-lg bg-[#183E35] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#28584D]" type="submit">Find a gift</button>
+                    </form>
+                    <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium text-[#73776F] sm:text-sm">
+                        <span class="inline-flex items-center gap-2"><span class="text-[#8A7448]">✳</span> Independent Nigerian makers</span>
+                        <span class="inline-flex items-center gap-2"><span class="text-[#8A7448]">✳</span> Thoughtful, by design</span>
+                    </div>
+                </div>
+
+                <div class="relative mx-auto min-h-[27rem] w-full max-w-[54rem] sm:min-h-[35rem] lg:min-h-[39rem]">
+                    <div class="absolute inset-y-0 right-0 w-[79%] overflow-hidden rounded-[13rem_13rem_1.25rem_1.25rem] bg-[#E5D8BD]">
+                        <img class="h-full w-full object-cover object-center" :src="'/images/merrivanta-maker-packaging.jpg'" alt="A maker carefully preparing a gift order" loading="eager" fetchpriority="high" decoding="async" @error="handleImageError">
+                        <div class="absolute inset-0 bg-gradient-to-t from-[#142D27]/45 via-transparent to-transparent"></div>
+                        <p class="absolute bottom-7 right-7 max-w-[14rem] text-right font-serif text-2xl italic leading-tight text-white sm:bottom-10 sm:right-10 sm:text-3xl">Little things.<br>Big feelings.</p>
+                    </div>
+                    <div class="absolute bottom-[8%] left-0 w-[43%] overflow-hidden rounded-[1.25rem] border-[7px] border-[#FAF7EF] bg-[#DEE4D7] shadow-[0_24px_70px_-36px_rgba(20,45,39,.55)] sm:bottom-[7%] sm:border-[10px]">
+                        <img class="aspect-[0.79] w-full object-cover" :src="'/images/occasion-wedding.jpg'" alt="A couple celebrating with a wedding bouquet" loading="lazy" decoding="async" @error="handleImageError">
+                    </div>
+                    <div class="absolute left-[4%] top-[9%] hidden max-w-48 border-l border-[#D9B879] bg-[#FAF7EF]/95 px-4 py-2 backdrop-blur sm:block">
+                        <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-[#8A7448]">Merrivanta edit</p>
+                        <p class="mt-1 font-serif text-lg italic text-[#183E35]">Made for your moment</p>
+                    </div>
+                    <p class="absolute bottom-1 right-0 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#8A7448] sm:bottom-0">Thoughtfully found · Joyfully given</p>
+                </div>
+            </section>
+
+            <section id="occasions" class="border-y border-[#E7E0D2] bg-[#F2EEDF]">
+                <div class="mx-auto max-w-7xl px-5 py-14 lg:px-8 lg:py-16">
+                    <div class="mb-8 flex items-end justify-between gap-4"><div><p class="text-xs font-bold uppercase tracking-[0.16em] text-[#8A7448]">The moments that matter</p><h2 class="mt-2 font-serif text-3xl tracking-tight sm:text-4xl">Find the right feeling</h2></div><button class="hidden text-sm font-semibold text-[#315D52] hover:text-[#8A7448] sm:block" type="button" @click="scrollToGifts">Explore all gifts →</button></div>
+                    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+                        <button v-for="occasion in occasions" :key="occasion.id" class="group overflow-hidden rounded-2xl border border-[#E7E0D2] bg-white text-left transition duration-300 hover:-translate-y-1 hover:shadow-[0_18px_45px_-28px_rgba(24,62,53,.42)]" :class="selectedOccasion === String(occasion.id) ? 'border-[#183E35] ring-2 ring-[#183E35]/10' : ''" type="button" :aria-pressed="selectedOccasion === String(occasion.id)" @click="chooseOccasion(occasion)"><span class="relative block aspect-[1.25] overflow-hidden bg-[#E8E2D4]"><img v-if="occasion.imageUrl" class="size-full object-cover transition duration-500 group-hover:scale-105" :src="occasion.imageUrl" :alt="`${occasion.name} celebration`" loading="lazy" decoding="async" @error="$event.target.style.display = 'none'"><span class="absolute inset-0 bg-gradient-to-t from-[#142D27]/45 via-transparent to-transparent"></span><span class="absolute bottom-3 left-3 grid size-9 place-items-center rounded-full border border-white/50 bg-[#FAF7EF]/90 text-lg shadow-sm">{{ occasion.icon || '✳' }}</span></span><span class="block p-4"><span class="block text-sm font-semibold text-[#183E35]">{{ occasion.name }}</span><span v-if="occasion.note" class="mt-1 block text-xs leading-5 text-[#879189]">{{ occasion.note }}</span><span v-if="occasion.categoryNames?.length" class="mt-3 flex flex-wrap gap-1.5"><span v-for="categoryName in occasion.categoryNames.slice(0, 2)" :key="categoryName" class="inline-flex rounded-full bg-[#F5EFDE] px-2.5 py-1 text-[9px] font-bold tracking-wide text-[#8A7448]">{{ categoryName }}</span><span v-if="occasion.categoryNames.length > 2" class="inline-flex rounded-full bg-[#F5EFDE] px-2.5 py-1 text-[9px] font-bold tracking-wide text-[#8A7448]">+{{ occasion.categoryNames.length - 2 }} more</span></span></span></button>
+                        <p v-if="occasions.length === 0" class="col-span-full rounded-2xl border border-dashed border-[#DEDCCD] px-6 py-8 text-center text-sm text-[#78847d]">New gifting occasions are coming soon.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section id="gifts" class="mx-auto max-w-7xl px-5 py-16 lg:px-8 lg:py-20">
+                <div class="mb-8 flex items-end justify-between gap-4">
+                    <div><p class="text-xs font-bold uppercase tracking-[0.16em] text-[#8A7448]">Made to be remembered</p><h2 class="mt-2 font-serif text-3xl tracking-tight sm:text-4xl">Gifts with a little extra heart</h2><p class="mt-2 max-w-xl text-sm leading-6 text-[#78847d]">Discover thoughtful finds from independent makers. Every gift has a person and a story behind it.</p></div>
+                    <button class="hidden shrink-0 text-sm font-semibold text-[#315D52] hover:text-[#8A7448] sm:block" type="button" @click="searchTerm = ''; selectedOccasion = ''; selectedCategory = ''">Clear filters</button>
+                </div>
+                <div v-if="categories.length" class="relative mb-7">
+                    <div v-if="canScrollCategoriesBack" class="pointer-events-none absolute inset-y-0 left-0 z-10 w-14 bg-gradient-to-r from-[#FAF7EF] to-transparent"></div>
+                    <div v-if="canScrollCategoriesForward" class="pointer-events-none absolute inset-y-0 right-0 z-10 w-20 bg-gradient-to-l from-[#FAF7EF] to-transparent"></div>
+                    <button v-if="canScrollCategoriesBack" type="button" class="absolute left-1 top-1/2 z-20 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-[#E7E0D2] bg-white/95 text-[#183E35] shadow-md transition hover:bg-[#183E35] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#183E35]" aria-label="Scroll to previous categories" @click="scrollCategories(-1)"><span aria-hidden="true">←</span></button>
+                    <div ref="categoryRail" class="hide-scrollbar flex snap-x snap-mandatory gap-2 overflow-x-auto scroll-smooth py-1.5" role="group" aria-label="Filter gifts by category" @scroll="updateCategoryScroll">
+                        <button type="button" class="flex min-h-11 shrink-0 snap-start items-center gap-2 rounded-full border px-5 text-sm font-semibold transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#183E35]" :class="selectedCategory === '' ? 'border-[#183E35] bg-[#183E35] text-white shadow-[0_5px_16px_rgba(24,62,53,0.16)]' : 'border-[#E7E0D2] bg-white text-[#53645D] hover:-translate-y-0.5 hover:border-[#CBB47E] hover:shadow-sm'" :aria-pressed="selectedCategory === ''" @click="selectedCategory = ''">All gifts <span v-if="selectedCategory === ''" aria-hidden="true" class="text-[#D9B879]">✦</span></button>
+                        <button v-for="category in categories" :key="category.slug" type="button" class="flex min-h-11 shrink-0 snap-start items-center gap-2.5 rounded-full border px-5 text-sm font-semibold transition duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#183E35]" :class="selectedCategory === category.slug ? 'border-[#183E35] bg-[#183E35] text-white shadow-[0_5px_16px_rgba(24,62,53,0.16)]' : 'border-[#E7E0D2] bg-white text-[#53645D] hover:-translate-y-0.5 hover:border-[#CBB47E] hover:shadow-sm'" :aria-pressed="selectedCategory === category.slug" @click="selectedCategory = category.slug; selectedOccasion = ''">{{ category.name }}<span v-if="category.isSeasonal" class="rounded-full bg-[#F5EFDE] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#8A7448]">Seasonal</span><span v-if="selectedCategory === category.slug" aria-hidden="true" class="text-[#D9B879]">✦</span></button>
+                    </div>
+                    <button v-if="canScrollCategoriesForward" type="button" class="absolute right-1 top-1/2 z-20 grid size-9 -translate-y-1/2 place-items-center rounded-full border border-[#E7E0D2] bg-white/95 text-[#183E35] shadow-md transition hover:bg-[#183E35] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#183E35]" aria-label="Scroll to more categories" @click="scrollCategories(1)"><span aria-hidden="true">→</span></button>
+                </div>
+                <div class="grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-5">
+                    <article v-for="gift in visibleGiftIdeas" :key="gift.id" class="group min-w-0">
+                        <div class="listing-gallery relative overflow-hidden rounded-2xl bg-[#F0E9D8]" data-listing-gallery="true" :data-listing-id="gift.id" :data-image-count="gift.images.length"><img class="aspect-[4/4.5] w-full object-cover transition duration-500 group-hover:scale-105" :src="gift.images[imageIndexes[gift.id] || 0]" :alt="gift.name" loading="lazy" decoding="async" @error="handleImageError"><span class="absolute left-3 top-3 rounded-full bg-[#FAF7EF]/95 px-2.5 py-1.5 text-[10px] font-bold tracking-wide text-[#315D52] sm:text-xs">{{ categoryLabel(gift.category) }}</span><button v-if="canShop" class="absolute right-3 top-3 grid size-10 place-items-center rounded-full border border-white/70 bg-white/95 text-[#183E35] shadow-md backdrop-blur transition hover:scale-105 hover:bg-[#183E35] hover:text-white" type="button" :aria-pressed="wishlistedListingIds.has(gift.id)" :aria-label="wishlistedListingIds.has(gift.id) ? `Remove ${gift.name} from wishlist` : `Save ${gift.name} to wishlist`" title="Wishlist" @click="toggleWishlist($event, gift)"><svg class="size-[18px]" viewBox="0 0 24 24" :fill="wishlistedListingIds.has(gift.id) ? 'currentColor' : 'none'" aria-hidden="true"><path d="M20.8 8.7c0 4.1-8.8 10-8.8 10s-8.8-5.9-8.8-10A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.8 2.3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button><span v-if="gift.images.length > 1" class="absolute bottom-2 right-2 rounded-full bg-[#183E35]/80 px-2 py-1 text-[9px] text-white">{{ (imageIndexes[gift.id] || 0) + 1 }} / {{ gift.images.length }}</span></div>
+                        <div class="px-0.5 pt-3"><p class="truncate text-[11px] font-medium text-[#89928b] sm:text-xs"><a :href="gift.sellerProfileUrl" class="hover:text-[#183E35] hover:underline">{{ gift.maker }}</a><button v-if="canShop" class="ml-2 font-semibold text-[#315D52] underline" type="button" @click="toggleFollow(gift)">{{ followedSellerIds.has(gift.sellerProfileId) ? 'Following' : 'Follow' }}</button></p><h3 class="mt-1 truncate text-sm font-semibold text-[#183E35] sm:text-base">{{ gift.name }}</h3><p v-if="gift.reviewCount" class="mt-1 text-xs text-[#8A7448]">★ {{ Number(gift.rating).toFixed(1) }} <span class="text-[#89928B]">({{ gift.reviewCount }})</span></p><p class="mt-2 text-sm font-bold">{{ formatPrice(gift.price) }}</p>
+                            <div class="mt-3 grid grid-cols-2 gap-2">
+                                <form method="post" :action="gift.cartUrl"><input type="hidden" name="_token" :value="csrfToken"><input type="hidden" name="buy_now" value="1"><button class="w-full rounded-full border border-[#D9B879] bg-[#F9F4E6] px-2 py-2.5 text-[10px] font-bold text-[#183E35] transition hover:bg-[#F0E5C9]" type="submit">Buy now</button></form>
+                                <form method="post" :action="gift.cartUrl" @submit.prevent="addToBag($event, gift)"><input type="hidden" name="_token" :value="csrfToken"><button class="w-full rounded-full bg-[#183E35] px-2 py-2.5 text-[10px] font-bold text-white transition hover:bg-[#28584D] disabled:cursor-wait disabled:opacity-70" :disabled="addingListingId === gift.id" type="submit">{{ addingListingId === gift.id ? 'Adding…' : recentlyAddedListingId === gift.id ? 'Added ✓' : 'Add to bag +' }}</button></form>
+                            </div>
+                        </div>
+                    </article>
+                    <p v-if="visibleGiftIdeas.length === 0" class="col-span-full rounded-2xl border border-dashed border-[#DEDCCD] px-6 py-10 text-center text-sm leading-6 text-[#78847d]">{{ giftIdeas.length === 0 ? 'Our independent makers are preparing their first gift collections. Check back soon.' : 'No gifts match that search yet. Try another phrase.' }}</p>
+                </div>
+                <div class="mt-9 text-center"><a class="inline-flex items-center gap-2 rounded-full border border-[#cbd4ca] px-6 py-3 text-sm font-semibold text-[#315D52] transition hover:border-[#183E35] hover:bg-[#f3f5f0]" href="#services">Explore experiences too <span aria-hidden="true">→</span></a></div>
+            </section>
+
+            <section id="services" class="bg-[#183E35] text-white">
+                <div class="mx-auto grid max-w-7xl gap-10 px-5 py-16 lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:px-8 lg:py-20">
+                    <div><p class="text-xs font-bold uppercase tracking-[0.16em] text-[#D9B879]">More than something to unwrap</p><h2 class="mt-3 max-w-md font-serif text-3xl leading-tight tracking-tight sm:text-4xl">Give them a moment they’ll talk about.</h2><p class="mt-4 max-w-md text-sm leading-7 text-[#d1ddd5]">From a beautiful bouquet to a day made just for them, find local people who make life’s occasions feel extra special.</p><a :href="registerUrl" class="mt-7 inline-flex items-center gap-2 rounded-full bg-[#D9B879] px-5 py-3 text-sm font-semibold text-[#183E35] transition hover:bg-[#E7C98F]">Explore experiences <span aria-hidden="true">→</span></a></div>
+                    <div v-if="experiences.length" class="grid grid-cols-2 gap-3 sm:gap-4">
+                        <article v-for="(experience, index) in experiences" :key="experience.id" class="overflow-hidden rounded-2xl bg-white/10" :class="{ 'mt-7 sm:mt-10': index === 1 }"><div class="listing-gallery relative" data-listing-gallery="true" :data-listing-id="experience.id" :data-image-count="experience.images.length"><img class="aspect-[1.3] w-full object-cover" :src="experience.images[imageIndexes[experience.id] || 0]" :alt="experience.alt" loading="lazy" decoding="async" @error="handleImageError"><button v-if="canShop" class="absolute right-3 top-3 grid size-9 place-items-center rounded-full bg-white/95 text-[#183E35]" type="button" :aria-pressed="wishlistedListingIds.has(experience.id)" :aria-label="wishlistedListingIds.has(experience.id) ? 'Remove from wishlist' : 'Save to wishlist'" @click="toggleWishlist($event, experience)"><svg class="size-4" viewBox="0 0 24 24" :fill="wishlistedListingIds.has(experience.id) ? 'currentColor' : 'none'" aria-hidden="true"><path d="M20.8 8.7c0 4.1-8.8 10-8.8 10s-8.8-5.9-8.8-10A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.8 2.3Z" stroke="currentColor" stroke-width="1.6"/></svg></button></div><div class="p-4 sm:p-5"><p class="text-xs font-medium text-[#bed0c4]"><a :href="experience.sellerProfileUrl" class="hover:text-white hover:underline">{{ experience.sellerName }}</a><button v-if="canShop" class="ml-2 text-[#D9B879] underline" type="button" @click="toggleFollow(experience)">{{ followedSellerIds.has(experience.sellerProfileId) ? 'Following' : 'Follow' }}</button> · {{ experience.description }}</p><h3 class="mt-1 font-serif text-lg sm:text-xl">{{ experience.name }}</h3><p class="mt-1 text-[11px] text-[#bed0c4]">{{ experience.durationMinutes }} min · {{ experience.serviceLocation }}</p><p v-if="experience.reviewCount" class="mt-1 text-xs text-[#D9B879]">★ {{ Number(experience.rating).toFixed(1) }} ({{ experience.reviewCount }})</p><p class="mt-2 text-sm font-semibold text-[#D9B879]">{{ formatPrice(experience.price) }}</p><div class="mt-4 grid grid-cols-2 gap-2"><form method="post" :action="experience.cartUrl"><input type="hidden" name="_token" :value="csrfToken"><input type="hidden" name="buy_now" value="1"><button class="w-full rounded-full bg-[#D9B879] px-2 py-2.5 text-[10px] font-bold text-[#183E35] transition hover:bg-[#E7C98F]" type="submit">Buy now</button></form><form method="post" :action="experience.cartUrl" @submit.prevent="addToBag($event, experience)"><input type="hidden" name="_token" :value="csrfToken"><button class="w-full rounded-full border border-white/30 px-2 py-2.5 text-[10px] font-bold text-white transition hover:bg-white/10 disabled:cursor-wait disabled:opacity-70" :disabled="addingListingId === experience.id" type="submit">{{ addingListingId === experience.id ? 'Adding…' : recentlyAddedListingId === experience.id ? 'Added ✓' : 'Add to bag +' }}</button></form></div></div></article>
+                    </div>
+                    <div v-else class="rounded-2xl border border-white/15 bg-white/5 p-7 sm:p-9"><p class="text-xs font-bold uppercase tracking-[0.16em] text-[#D9B879]">Local makers, soon</p><h3 class="mt-3 font-serif text-2xl">Experiences are on their way.</h3><p class="mt-2 max-w-md text-sm leading-6 text-[#d1ddd5]">Our sellers are preparing memorable services and celebrations to make the next occasion feel special.</p></div>
+                </div>
+            </section>
+
+            <section class="mx-auto max-w-7xl px-5 py-16 lg:px-8 lg:py-20">
+                <div class="grid overflow-hidden rounded-[2rem] bg-[#F0E9D8] lg:grid-cols-2">
+                    <div class="flex flex-col items-start justify-center p-7 sm:p-10 lg:p-14"><p class="text-xs font-bold uppercase tracking-[0.16em] text-[#8A7448]">A gift they’ll keep close</p><h2 class="mt-3 max-w-md font-serif text-3xl leading-tight tracking-tight sm:text-4xl">Make it theirs, down to the last detail.</h2><p class="mt-4 max-w-md text-sm leading-7 text-[#6f7468]">Add a name, a note or a little something only the two of you understand. Find makers who love putting a personal touch on every order.</p><a href="#gifts" class="mt-6 inline-flex items-center gap-2 text-sm font-bold text-[#315D52] hover:text-[#8A7448]">Find something personal <span aria-hidden="true">→</span></a></div>
+                    <div class="min-h-64 bg-[#ded0bd] sm:min-h-80"><img class="h-full min-h-64 w-full object-cover sm:min-h-80" :src="'/images/merrivanta-personal-gift.jpg'" alt="A perfume and candle gift arrangement with soft florals" loading="lazy" decoding="async" @error="handleImageError"></div>
+                </div>
+            </section>
+
+            <section id="sellers" class="border-y border-[#E7E0D2] bg-[#F2EEDF]"><div class="mx-auto grid max-w-7xl gap-8 px-5 py-14 sm:py-16 lg:grid-cols-[1fr_auto] lg:items-center lg:px-8"><div class="max-w-2xl"><p class="text-xs font-bold uppercase tracking-[0.16em] text-[#8A7448]">For the people who make it special</p><h2 class="mt-2 font-serif text-3xl tracking-tight sm:text-4xl">Your craft deserves to be found.</h2><p class="mt-3 text-sm leading-7 text-[#78847d]">Merrivanta brings thoughtful shoppers and independent makers together. We’re building a place for your products, services and story to shine.</p></div><a :href="sellerApplicationUrl" class="inline-flex w-fit items-center gap-2 rounded-full bg-[#183E35] px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-[#28584D]">{{ isAuthenticated ? 'Apply to sell' : 'Start selling' }} <span aria-hidden="true">→</span></a></div></section>
+
+            <section class="mx-auto max-w-7xl px-5 py-14 lg:px-8"><div class="grid gap-6 text-center sm:grid-cols-3 sm:gap-8"><div><span class="mx-auto grid size-12 place-items-center rounded-full bg-[#F0E9D8] text-xl">♡</span><h3 class="mt-3 text-sm font-bold">Thoughtful by nature</h3><p class="mx-auto mt-1 max-w-xs text-xs leading-5 text-[#89928b]">Meaningful finds from independent Nigerian makers.</p></div><div><span class="mx-auto grid size-12 place-items-center rounded-full bg-[#e8efe7] text-xl">✦</span><h3 class="mt-3 text-sm font-bold">Made for your moment</h3><p class="mx-auto mt-1 max-w-xs text-xs leading-5 text-[#89928b]">Discover gifts for every occasion and the days in between.</p></div><div><span class="mx-auto grid size-12 place-items-center rounded-full bg-[#f5efdc] text-xl">⌂</span><h3 class="mt-3 text-sm font-bold">Closer to home</h3><p class="mx-auto mt-1 max-w-xs text-xs leading-5 text-[#89928b]">Celebrate the people and businesses in your community.</p></div></div></section>
+        </main>
+
+        <footer class="bg-[#122D27] text-white">
+            <div class="mx-auto grid max-w-7xl gap-10 px-5 py-12 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1fr] lg:px-8 lg:py-14">
+                <div><a :href="homeUrl" class="inline-flex rounded-xl bg-[#FAF7EF] p-1" aria-label="Merrivanta home"><img :src="logoUrl" alt="Merrivanta — Make Every Moment Giftable" class="h-14 w-auto object-contain"></a><p class="mt-3 max-w-xs text-sm leading-6 text-[#bdc9c1]">Make every moment giftable. Thoughtful gifts and memorable experiences, made closer to home.</p></div>
+                <div><h2 class="text-xs font-bold uppercase tracking-[0.14em] text-[#D9B879]">Discover</h2><ul class="mt-4 flex flex-col gap-3 text-sm text-[#d4ded8]"><li><a class="hover:text-white" href="#gifts">Shop gifts</a></li><li><a class="hover:text-white" href="#services">Experiences</a></li><li><a class="hover:text-white" href="#occasions">Occasions</a></li></ul></div>
+                <div><h2 class="text-xs font-bold uppercase tracking-[0.14em] text-[#D9B879]">Your account</h2><ul class="mt-4 flex flex-col gap-3 text-sm text-[#d4ded8]"><li><a class="hover:text-white" :href="registerUrl">Create account</a></li><li><a class="hover:text-white" :href="loginUrl">Sign in</a></li><li><a class="hover:text-white" href="#sellers">Sell with us</a></li></ul></div>
+                <div><h2 class="text-xs font-bold uppercase tracking-[0.14em] text-[#D9B879]">The Merrivanta promise</h2><p class="mt-4 text-sm leading-6 text-[#d4ded8]">A little more thought. A lot more meaning. Made to celebrate the people who matter.</p></div>
+            </div>
+            <div class="border-t border-white/10"><div class="mx-auto flex max-w-7xl flex-col gap-2 px-5 py-5 text-xs text-[#aabbb1] sm:flex-row sm:items-center sm:justify-between lg:px-8"><span>© {{ currentYear }} Merrivanta. Make Every Moment Giftable.</span><span>Made with care in Nigeria.</span></div></div>
+        </footer>
+    </div>
+</template>
