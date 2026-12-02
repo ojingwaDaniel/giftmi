@@ -26,6 +26,13 @@ const props = defineProps({
 
 const firstName = computed(() => props.ownerName.trim().split(/\s+/)[0] || 'there');
 const isSellerApproved = computed(() => props.applicationStatus === 'approved');
+const isSellerRejected = computed(() => props.applicationStatus === 'rejected');
+const isSellerSuspended = computed(() => props.applicationStatus === 'suspended');
+const applicationStatusMessage = computed(() => {
+    if (isSellerRejected.value) return 'Giftmi has reviewed and rejected your application. Open Seller application to read the review notes and contact Giftmi support for next steps. Seller tools remain locked.';
+    if (isSellerSuspended.value) return 'Your seller account is suspended, so seller tools are locked. Please contact Giftmi support for next steps.';
+    return 'Your application is with our team for review. Your dashboard and application status will stay available here while seller tools remain locked.';
+});
 const hasListings = computed(() => props.listingCount > 0);
 const hasPublishedListings = computed(() => props.publishedListingCount > 0);
 const hasCustomerOrder = computed(() => props.ordersCount > 0);
@@ -48,8 +55,8 @@ const workspacePage = {
 const steps = computed(() => [
     {
         title: 'Application reviewed',
-        description: isSellerApproved.value ? 'Your seller account is approved.' : 'Your application is with our team for review.',
-        complete: isSellerApproved.value,
+        description: isSellerApproved.value ? 'Your seller account is approved.' : isSellerRejected.value ? 'Giftmi completed its review. Read the feedback in Seller application.' : isSellerSuspended.value ? 'Your seller access is suspended. Contact Giftmi support for next steps.' : 'Your application is with our team for review.',
+        complete: props.applicationStatus !== 'pending',
     },
     {
         title: hasListings.value ? 'First listing created' : 'Create your first listing',
@@ -87,7 +94,7 @@ const upcoming = computed(() => [
                 <span class="inline-flex w-fit items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-semibold" :class="isSellerApproved ? 'border-[#D9B879]/60 bg-[#FBF8EF] text-[#6D5B35]' : 'border-[#E4D2A9] bg-[#FBF7EA] text-[#6D5B35]'"><span class="size-1.5 rounded-full bg-[#9C8144]"></span> {{ applicationStatusLabel }}</span>
             </div>
 
-            <p v-if="!isSellerApproved" class="mt-6 rounded-2xl border border-[#E4D2A9] bg-[#FBF7EA] px-5 py-4 text-sm leading-6 text-[#6D5B35]">Your application is with our team for review. Your dashboard and application status will stay available here while seller tools remain locked.</p>
+            <p v-if="!isSellerApproved" class="mt-6 rounded-2xl border px-5 py-4 text-sm leading-6" :class="isSellerRejected ? 'border-[#E4C7C1] bg-[#FFF5F2] text-[#8A392A]' : 'border-[#E4D2A9] bg-[#FBF7EA] text-[#6D5B35]'">{{ applicationStatusMessage }}</p>
 
             <section class="mt-8 grid gap-5 lg:grid-cols-[1.35fr_.65fr]">
                 <div class="relative isolate overflow-hidden rounded-[1.75rem] bg-[#183E35] p-7 text-[#FAF7EF] sm:p-10">

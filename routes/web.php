@@ -107,26 +107,7 @@ Route::get('/', function () {
             ->orderBy('name')
             ->get(['id', 'name', 'note', 'icon', 'image_path'])
             ->map(function (MarketplaceOccasion $occasion): array {
-                $imageName = basename((string) $occasion->image_path);
-                $occasionName = str($occasion->name)->lower()->value();
-                $replacementImage = match ($occasionName) {
-                    'wedding', 'weddings' => 'occasion-wedding-giftmi.png',
-                    'anniversary', 'anniversaries' => 'occasion-anniversary-giftmi.png',
-                    default => null,
-                };
-                $usesLegacyDefault = in_array($imageName, ['occasion-wedding.jpg', 'occasion-anniversary.jpg'], true);
-
-                $imageUrl = $replacementImage && $usesLegacyDefault
-                    ? asset('images/'.$replacementImage)
-                    : ($occasion->image_path && Storage::disk('public')->exists($occasion->image_path)
-                        ? Storage::disk('public')->url($occasion->image_path)
-                        : asset('images/'.match ($imageName) {
-                            'occasion-birthday.jpg' => 'occasion-birthday.jpg',
-                            'occasion-wedding.jpg' => 'occasion-wedding.jpg',
-                            'occasion-graduation.jpg' => 'occasion-graduation.jpg',
-                            'occasion-personal.jpg' => 'giftmi-personal-gift.jpg',
-                            default => 'giftmi-personal-gift.jpg',
-                        }));
+                $imageUrl = $occasion->image_url;
 
                 return [
                     'id' => $occasion->id,

@@ -16,16 +16,17 @@
         @if ($errors->any())
             <div role="alert" class="mt-6 rounded-2xl border border-[#edc2b8] bg-[#fff0ec] px-5 py-4 text-sm text-[#8a392a]">Please review the highlighted fields and try again.</div>
         @endif
-        <form class="mt-8 space-y-8 rounded-3xl border border-[#e9e4da] bg-white p-5 shadow-sm sm:p-8" method="post" action="{{ route('seller.application.store') }}" enctype="multipart/form-data">
+        <form class="mt-8 space-y-8 rounded-3xl border border-[#e9e4da] bg-white p-5 shadow-sm sm:p-8" method="post" action="{{ route('seller.application.store') }}" enctype="multipart/form-data" data-confirm-action data-confirm-title="Submit your seller application?" data-confirm-message="After you submit, you will not be able to edit your application until Giftmi has completed its review. Please check your business and contact details before continuing." data-confirm-button="Submit for review" data-confirm-eyebrow="Seller application" data-confirm-icon="✓">
             @csrf
+            <p class="text-xs text-[#89928b]"><span class="font-bold text-[#A34434]">*</span> Required fields. Optional fields are labelled.</p>
             <section class="space-y-5">
                 <div><h2 class="font-serif text-2xl">Your business</h2><p class="mt-1 text-xs text-[#89928b]">Give shoppers a clear picture of who you are and what you do.</p></div>
                 <div class="grid gap-5 sm:grid-cols-2">
-                    <label class="grid gap-2 text-sm font-semibold" for="business_name">Business name
+                    <label class="grid gap-2 text-sm font-semibold" for="business_name"><span class="inline-flex items-center gap-1">Business name <span class="text-[#A34434]" aria-hidden="true">*</span><span class="sr-only">required</span></span>
                         <input class="rounded-xl border border-[#d9ded5] px-4 py-3 font-normal outline-none focus:border-[#315c4d] focus:ring-2 focus:ring-[#315c4d]/15" id="business_name" name="business_name" value="{{ old('business_name') }}" required maxlength="150">
                         @error('business_name') <span class="text-xs font-normal text-red-700">{{ $message }}</span> @enderror
                     </label>
-                    <label class="grid gap-2 text-sm font-semibold" for="business_category">Business category
+                    <label class="grid gap-2 text-sm font-semibold" for="business_category"><span class="inline-flex items-center gap-1">Business category <span class="text-[#A34434]" aria-hidden="true">*</span><span class="sr-only">required</span></span>
                         <select class="rounded-xl border border-[#d9ded5] bg-white px-4 py-3 font-normal outline-none focus:border-[#315c4d] focus:ring-2 focus:ring-[#315c4d]/15" id="business_category" name="business_category" required>
                             <option value="">Choose your category</option>
                             @foreach ($businessCategories as $category)
@@ -35,11 +36,11 @@
                         @error('business_category') <span class="text-xs font-normal text-red-700">{{ $message }}</span> @enderror
                     </label>
                 </div>
-                <label class="grid gap-2 text-sm font-semibold" for="business_description">Tell us about your business
+                <label class="grid gap-2 text-sm font-semibold" for="business_description"><span class="inline-flex items-center gap-1">Tell us about your business <span class="text-[#A34434]" aria-hidden="true">*</span><span class="sr-only">required</span></span>
                     <textarea class="min-h-32 rounded-xl border border-[#d9ded5] px-4 py-3 font-normal outline-none focus:border-[#315c4d] focus:ring-2 focus:ring-[#315c4d]/15" id="business_description" name="business_description" required maxlength="3000">{{ old('business_description') }}</textarea>
                     @error('business_description') <span class="text-xs font-normal text-red-700">{{ $message }}</span> @enderror
                 </label>
-                <label class="grid gap-2 text-sm font-semibold" for="business_type">What do you offer?
+                <label class="grid gap-2 text-sm font-semibold" for="business_type"><span class="inline-flex items-center gap-1">What do you offer? <span class="text-[#A34434]" aria-hidden="true">*</span><span class="sr-only">required</span></span>
                     <select class="rounded-xl border border-[#d9ded5] bg-white px-4 py-3 font-normal outline-none focus:border-[#315c4d] focus:ring-2 focus:ring-[#315c4d]/15" id="business_type" name="business_type" required>
                         <option value="">Choose one</option>
                         <option value="products" @selected(old('business_type') === 'products')>Physical products</option>
@@ -52,16 +53,16 @@
             <section class="space-y-5 border-t border-[#eee8dd] pt-7">
                 <div><h2 class="font-serif text-2xl">Contact and location</h2><p class="mt-1 text-xs text-[#89928b]">This information is used for verification and is not shown publicly.</p></div>
                 <div class="grid gap-5 sm:grid-cols-2">
-                    <label class="grid gap-2 text-sm font-semibold" for="business_phone">Business phone
+                    <label class="grid gap-2 text-sm font-semibold" for="business_phone"><span class="inline-flex items-center gap-1">Business phone <span class="text-[#A34434]" aria-hidden="true">*</span><span class="sr-only">required</span></span>
                         <input class="rounded-xl border border-[#d9ded5] px-4 py-3 font-normal outline-none focus:border-[#315c4d] focus:ring-2 focus:ring-[#315c4d]/15" id="business_phone" name="business_phone" value="{{ old('business_phone') }}" required autocomplete="tel" maxlength="30">
                         @error('business_phone') <span class="text-xs font-normal text-red-700">{{ $message }}</span> @enderror
                     </label>
-                    <label class="grid gap-2 text-sm font-semibold" for="business_registration_number">Business registration number <span class="font-normal text-[#89928b]">(optional)</span>
+                    <label class="grid gap-2 text-sm font-semibold" for="business_registration_number"><span class="inline-flex items-center gap-2">Business registration number <span class="font-normal text-[#89928b]">(optional)</span></span>
                         <input class="rounded-xl border border-[#d9ded5] px-4 py-3 font-normal outline-none focus:border-[#315c4d] focus:ring-2 focus:ring-[#315c4d]/15" id="business_registration_number" name="business_registration_number" value="{{ old('business_registration_number') }}" maxlength="100">
                         @error('business_registration_number') <span class="text-xs font-normal text-red-700">{{ $message }}</span> @enderror
                     </label>
                 </div>
-                <label class="grid gap-2 text-sm font-semibold" for="business_address">Business address
+                <label class="grid gap-2 text-sm font-semibold" for="business_address"><span class="inline-flex items-center gap-1">Business address <span class="text-[#A34434]" aria-hidden="true">*</span><span class="sr-only">required</span></span>
                     <textarea class="min-h-24 rounded-xl border border-[#d9ded5] px-4 py-3 font-normal outline-none focus:border-[#315c4d] focus:ring-2 focus:ring-[#315c4d]/15" id="business_address" name="business_address" required maxlength="500">{{ old('business_address') }}</textarea>
                     @error('business_address') <span class="text-xs font-normal text-red-700">{{ $message }}</span> @enderror
                 </label>
@@ -69,16 +70,16 @@
             <section class="space-y-5 border-t border-[#eee8dd] pt-7">
                 <div><h2 class="font-serif text-2xl">A little visual identity</h2><p class="mt-1 text-xs text-[#89928b]">Optional. Add your logo or a banner to help us understand your brand.</p></div>
                 <div class="grid gap-5 sm:grid-cols-2">
-                    <label class="grid gap-2 text-sm font-semibold" for="business_logo">Business logo <span class="font-normal text-[#89928b]">(PNG, JPG or WebP; normalized to a square)</span>
+                    <label class="grid gap-2 text-sm font-semibold" for="business_logo"><span class="inline-flex items-center gap-2">Business logo <span class="font-normal text-[#89928b]">(optional)</span></span><span class="text-xs font-normal text-[#89928b]">PNG, JPG or WebP; normalized to a square</span>
                         <input class="rounded-xl border border-[#d9ded5] p-3 text-xs font-normal file:mr-3 file:rounded-full file:border-0 file:bg-[#edf1eb] file:px-3 file:py-2 file:font-semibold file:text-[#315c4d]" id="business_logo" name="business_logo" type="file" accept="image/jpeg,image/png,image/webp" data-image-profile="logo">
                         @error('business_logo') <span class="text-xs font-normal text-red-700">{{ $message }}</span> @enderror
                     </label>
-                    <label class="grid gap-2 text-sm font-semibold" for="business_banner">Business banner <span class="font-normal text-[#89928b]">(PNG, JPG or WebP; normalized to a wide banner)</span>
+                    <label class="grid gap-2 text-sm font-semibold" for="business_banner"><span class="inline-flex items-center gap-2">Business banner <span class="font-normal text-[#89928b]">(optional)</span></span><span class="text-xs font-normal text-[#89928b]">PNG, JPG or WebP; normalized to a wide banner</span>
                         <input class="rounded-xl border border-[#d9ded5] p-3 text-xs font-normal file:mr-3 file:rounded-full file:border-0 file:bg-[#edf1eb] file:px-3 file:py-2 file:font-semibold file:text-[#315c4d]" id="business_banner" name="business_banner" type="file" accept="image/jpeg,image/png,image/webp" data-image-profile="banner">
                         @error('business_banner') <span class="text-xs font-normal text-red-700">{{ $message }}</span> @enderror
                     </label>
                 </div>
-                <label class="grid gap-2 text-sm font-semibold" for="verification_documents">Verification documents <span class="font-normal text-[#89928b]">(optional, up to 5 files; PDF, JPG or PNG; 10 MB each)</span>
+                <label class="grid gap-2 text-sm font-semibold" for="verification_documents"><span class="inline-flex items-center gap-2">Verification documents <span class="font-normal text-[#89928b]">(optional)</span></span><span class="text-xs font-normal text-[#89928b]">Up to 5 files; PDF, JPG or PNG; 10 MB each</span>
                     <input class="rounded-xl border border-[#d9ded5] p-3 text-xs font-normal file:mr-3 file:rounded-full file:border-0 file:bg-[#edf1eb] file:px-3 file:py-2 file:font-semibold file:text-[#315c4d]" id="verification_documents" name="verification_documents[]" type="file" accept="application/pdf,image/jpeg,image/png" multiple>
                     @error('verification_documents') <span class="text-xs font-normal text-red-700">{{ $message }}</span> @enderror
                     @error('verification_documents.*') <span class="text-xs font-normal text-red-700">{{ $message }}</span> @enderror
