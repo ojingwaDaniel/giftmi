@@ -181,9 +181,12 @@ Route::get('/', function () {
             'loginUrl' => route('login'),
             'registerUrl' => route('register'),
             'logoutUrl' => route('logout'),
-            'sellerApplicationUrl' => auth()->check()
-                ? route('seller.application.create')
-                : route('register', ['account_type' => 'seller']),
+            'isAdministrator' => auth()->user()?->hasRole('administrator') || auth()->user()?->hasRole('super_administrator'),
+            'sellerApplicationUrl' => auth()->user()?->hasRole('administrator') || auth()->user()?->hasRole('super_administrator')
+                ? route('admin.dashboard')
+                : (auth()->check()
+                    ? route('seller.application.create')
+                    : route('register', ['account_type' => 'seller'])),
             'sellersUrl' => route('marketplace.sellers.index'),
             'csrfToken' => csrf_token(),
             'initialSearch' => request()->string('q')->toString(),

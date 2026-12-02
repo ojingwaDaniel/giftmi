@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 
 const props = defineProps({
     isAuthenticated: { type: Boolean, default: false },
+    isAdministrator: { type: Boolean, default: false },
     canShop: { type: Boolean, default: false },
     cartUrl: { type: String, default: '/cart' },
     cartCount: { type: Number, default: 0 },
@@ -407,7 +408,7 @@ function handleImageError(event) {
                 </div>
             </section>
 
-            <section id="sellers" class="border-y border-[#E7E0D2] bg-[#F2EEDF]"><div class="mx-auto grid max-w-7xl gap-8 px-5 py-14 sm:py-16 lg:grid-cols-[1fr_auto] lg:items-center lg:px-8"><div class="max-w-2xl"><p class="text-xs font-bold uppercase tracking-[0.16em] text-[#8A7448]">For the people who make it special</p><h2 class="mt-2 font-serif text-3xl tracking-tight sm:text-4xl">Your craft deserves to be found.</h2><p class="mt-3 text-sm leading-7 text-[#78847d]">Giftmi brings thoughtful shoppers and independent makers together. We’re building a place for your products, services and story to shine.</p></div><a :href="sellerApplicationUrl" class="inline-flex w-fit items-center gap-2 rounded-full bg-[#183E35] px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-[#28584D]">{{ isAuthenticated ? 'Apply to sell' : 'Start selling' }} <span aria-hidden="true">→</span></a></div></section>
+            <section id="sellers" class="border-y border-[#E7E0D2] bg-[#F2EEDF]"><div class="mx-auto grid max-w-7xl gap-8 px-5 py-14 sm:py-16 lg:grid-cols-[1fr_auto] lg:items-center lg:px-8"><div class="max-w-2xl"><p class="text-xs font-bold uppercase tracking-[0.16em] text-[#8A7448]">For the people who make it special</p><h2 class="mt-2 font-serif text-3xl tracking-tight sm:text-4xl">Your craft deserves to be found.</h2><p class="mt-3 text-sm leading-7 text-[#78847d]">Giftmi brings thoughtful shoppers and independent makers together. We’re building a place for your products, services and story to shine.</p></div><a :href="sellerApplicationUrl" class="inline-flex w-fit items-center gap-2 rounded-full bg-[#183E35] px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-[#28584D]">{{ isAdministrator ? 'Admin dashboard' : (isAuthenticated ? 'Apply to sell' : 'Start selling') }} <span aria-hidden="true">→</span></a></div></section>
 
             <section class="mx-auto max-w-7xl px-5 py-14 lg:px-8"><div class="grid gap-6 text-center sm:grid-cols-3 sm:gap-8"><div><span class="mx-auto grid size-12 place-items-center rounded-full bg-[#F0E9D8] text-xl">♡</span><h3 class="mt-3 text-sm font-bold">Thoughtful by nature</h3><p class="mx-auto mt-1 max-w-xs text-xs leading-5 text-[#89928b]">Meaningful finds from independent Nigerian makers.</p></div><div><span class="mx-auto grid size-12 place-items-center rounded-full bg-[#e8efe7] text-xl">✦</span><h3 class="mt-3 text-sm font-bold">Made for your moment</h3><p class="mx-auto mt-1 max-w-xs text-xs leading-5 text-[#89928b]">Discover gifts for every occasion and the days in between.</p></div><div><span class="mx-auto grid size-12 place-items-center rounded-full bg-[#f5efdc] text-xl">⌂</span><h3 class="mt-3 text-sm font-bold">Closer to home</h3><p class="mx-auto mt-1 max-w-xs text-xs leading-5 text-[#89928b]">Celebrate the people and businesses in your community.</p></div></div></section>
         </main>
