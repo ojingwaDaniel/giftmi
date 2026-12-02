@@ -2,6 +2,7 @@ const imageProfiles = {
     logo: { width: 512, height: 512, fit: 'contain', refine: false },
     banner: { width: 1600, height: 600, fit: 'cover', refine: true },
     product: { width: 1200, height: 1200, fit: 'cover', refine: true },
+    occasion: { width: 1200, height: 900, fit: 'cover', refine: true },
 };
 
 function formatMegabytes(bytes) {
