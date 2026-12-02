@@ -32,8 +32,8 @@
         </aside>
 
         <section class="flex min-h-screen flex-col px-5 py-6 sm:px-10 lg:px-12 xl:px-20">
-            <a href="{{ route('home') }}" class="mx-auto inline-flex w-fit items-center rounded-xl bg-[#183E35] px-3 py-2 lg:hidden" aria-label="Giftmi home">
-                <img src="{{ asset('images/giftmi-wordmark.svg') }}" alt="Giftmi — Make Every Moment Giftable" class="h-12 w-auto object-contain">
+            <a href="{{ route('home') }}" class="mx-auto inline-flex w-fit items-center rounded-xl border border-[#E7E0D2] bg-white px-3 py-2 shadow-sm lg:hidden" aria-label="Giftmi home">
+                <img src="{{ asset('images/giftmi-wordmark.svg') }}" alt="Giftmi — Make Every Moment Giftable" class="h-10 w-[11.5rem] object-contain object-left">
             </a>
 
             <div class="my-auto w-full py-10">

@@ -132,8 +132,8 @@ onBeforeUnmount(() => {
     <div class="min-h-screen bg-[#FAF7EF]">
         <header class="border-b border-[#E7E0D2] bg-[#FAF7EF]/90 backdrop-blur">
             <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-5 sm:px-8">
-                <a :href="page.homeUrl" class="inline-flex rounded-lg bg-[#183E35] px-2 py-1" aria-label="Giftmi home">
-                    <img :src="'/images/giftmi-wordmark.svg'" alt="Giftmi" class="h-10 w-auto object-contain">
+                <a :href="page.homeUrl" class="inline-flex items-center rounded-xl border border-[#E7E0D2] bg-white px-3 py-2 shadow-sm transition hover:border-[#D9B879]" aria-label="Giftmi home">
+                    <img :src="'/images/giftmi-wordmark.svg'" alt="Giftmi" class="h-9 w-[11.5rem] object-contain object-left">
                 </a>
                 <a :href="`${page.homeUrl}#gifts`" class="inline-flex items-center gap-2 text-sm font-semibold text-[#315D52] transition hover:text-[#8A7448]"><span aria-hidden="true">←</span> Continue shopping</a>
             </div>

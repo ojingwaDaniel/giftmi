@@ -10,7 +10,7 @@
 <body class="min-h-screen bg-[#FAF7EF] font-sans text-[#242824] antialiased">
     <header class="border-b border-[#E7E0D2] bg-white/70">
         <div class="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
-            <a href="{{ route('home') }}" class="rounded-lg bg-[#183E35] px-2 py-1" aria-label="Giftmi home"><img src="{{ asset('images/giftmi-wordmark.svg') }}" alt="Giftmi" class="h-10 w-auto"></a>
+            <a href="{{ route('home') }}" class="inline-flex items-center rounded-xl border border-[#E7E0D2] bg-white px-3 py-2 shadow-sm transition hover:border-[#D9B879]" aria-label="Giftmi home"><img src="{{ asset('images/giftmi-wordmark.svg') }}" alt="Giftmi" class="h-9 w-[11.5rem] object-contain object-left"></a>
             <a href="{{ route('cart.index') }}" class="text-sm font-semibold text-[#315D52]">← Back to bag</a>
         </div>
     </header>
