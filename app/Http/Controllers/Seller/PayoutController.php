@@ -22,16 +22,10 @@ class PayoutController extends Controller
         $profile = $request->user()->sellerProfile()->firstOrFail();
         try { $banks = $paystack->banks(); } catch (Throwable $exception) { report($exception); $banks = []; }
         $eligibleAmount = $profile->sellerOrders()->where('payout_status', 'eligible')->whereNull('payout_request_id')->whereNotNull('customer_confirmed_at')->whereHas('order', fn ($query) => $query->where('payment_status', 'paid'))->sum('seller_amount');
-        $isPayoutDay = now()->isWednesday();
-        $daysUntilWednesday = (3 - (int) now()->dayOfWeek + 7) % 7;
-        $nextPayoutDate = now()->startOfDay()->addDays($daysUntilWednesday);
-
         return view('seller.payouts.index', [
             'profile' => $profile,
             'banks' => $banks,
             'eligibleAmount' => (float) $eligibleAmount,
-            'isPayoutDay' => $isPayoutDay,
-            'nextPayoutDate' => $nextPayoutDate,
             'requests' => $profile->payoutRequests()->latest()->paginate(20),
             'dashboardUrl' => route('seller.dashboard'),
             'listingUrl' => route('seller.listings.index'),
@@ -66,10 +60,6 @@ class PayoutController extends Controller
 
     public function requestPayout(Request $request): RedirectResponse
     {
-        if (! now()->isWednesday()) {
-            return back()->withErrors(['payout' => 'Payout requests are available on Wednesdays. Please return on '.$this->nextWednesdayLabel().'.']);
-        }
-
         $profile = $request->user()->sellerProfile()->firstOrFail();
         abort_unless($profile->payout_details_verified_at && $profile->payout_recipient_code, 409, 'Verify your bank account before requesting a payout.');
 
@@ -95,13 +85,6 @@ class PayoutController extends Controller
             report($exception);
         }
 
-        return back()->with('status', 'Your payout request has been sent to Giftmi for processing.');
-    }
-
-    private function nextWednesdayLabel(): string
-    {
-        $daysUntilWednesday = (3 - (int) now()->dayOfWeek + 7) % 7;
-
-        return now()->startOfDay()->addDays($daysUntilWednesday)->format('l, F j');
+        return back()->with('status', 'Your payout request has been sent to Giftmi for review.');
     }
 }

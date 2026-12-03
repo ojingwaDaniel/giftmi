@@ -107,7 +107,7 @@ async function toggleWishlist(listing) {
                     <div class="flex items-end gap-4 sm:gap-6">
                         <img v-if="page.logoUrl && !logoUnavailable" :src="page.logoUrl" :alt="`${page.name} business logo`" class="size-20 rounded-2xl border border-white/30 bg-white object-contain p-1 shadow-lg sm:size-24" @error="logoUnavailable = true">
                         <span v-else class="grid size-20 place-items-center rounded-2xl border border-white/20 bg-white/10 font-serif text-4xl text-[#D9B879] sm:size-24">{{ firstInitial }}</span>
-                        <div class="pb-1"><p class="text-[10px] font-bold uppercase tracking-[.2em] text-[#E7C98F]">Independent maker · {{ page.category }}</p><h1 class="mt-2 font-serif text-3xl leading-tight tracking-tight sm:text-5xl">{{ page.name }}</h1><p class="mt-2 text-xs text-white/75">{{ page.listingCount }} {{ page.listingCount === 1 ? 'offering' : 'offerings' }} available</p><p class="mt-2 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-medium text-white/85"><span aria-hidden="true">⌖</span>{{ page.city || 'Location not listed' }}{{ page.state ? `, ${page.state}` : '' }}</p></div>
+                        <div class="pb-1"><p class="text-[10px] font-bold uppercase tracking-[.2em] text-[#E7C98F]">Giftmi seller · {{ page.category }}</p><h1 class="mt-2 font-serif text-3xl leading-tight tracking-tight sm:text-5xl">{{ page.name }}</h1><p class="mt-2 text-xs text-white/75">{{ page.listingCount }} {{ page.listingCount === 1 ? 'offering' : 'offerings' }} available</p><p class="mt-2 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-medium text-white/85"><span aria-hidden="true">⌖</span>{{ page.city || 'Location not listed' }}{{ page.state ? `, ${page.state}` : '' }}</p></div>
                     </div>
                     <button v-if="page.isCustomer" type="button" class="inline-flex w-fit items-center justify-center gap-2 rounded-full bg-[#D9B879] px-5 py-3 text-sm font-semibold text-[#183E35] transition hover:bg-[#E7C98F] disabled:cursor-wait disabled:opacity-70" :disabled="isUpdatingFollow" :aria-pressed="isFollowing" @click="toggleFollow">{{ isUpdatingFollow ? 'Updating…' : isFollowing ? 'Following ✓' : 'Follow seller +' }}</button>
                     <div v-else class="flex gap-2"><a :href="page.loginUrl" class="inline-flex w-fit items-center justify-center rounded-full bg-[#D9B879] px-5 py-3 text-sm font-semibold text-[#183E35] transition hover:bg-[#E7C98F]">Sign in to follow</a><a :href="page.registerUrl" class="hidden rounded-full border border-white/35 px-5 py-3 text-sm font-semibold text-white hover:bg-white/10 sm:inline-flex">Join Giftmi</a></div>
@@ -116,9 +116,9 @@ async function toggleWishlist(listing) {
 
             <div class="mt-7 grid gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
                 <section class="rounded-2xl border border-[#E7E0D2] bg-white p-6 sm:p-8">
-                    <p class="text-[10px] font-bold uppercase tracking-[.18em] text-[#8A7448]">The maker behind the work</p>
+                    <p class="text-[10px] font-bold uppercase tracking-[.18em] text-[#8A7448]">About this seller</p>
                     <h2 class="mt-2 font-serif text-2xl text-[#183E35]">A little about {{ page.name }}</h2>
-                    <p class="mt-3 whitespace-pre-line text-sm leading-7 text-[#62685F]">{{ page.description || 'This independent maker is building a collection of thoughtful products and experiences.' }}</p>
+                    <p class="mt-3 whitespace-pre-line text-sm leading-7 text-[#62685F]">{{ page.description || 'This seller is building a collection of thoughtful products and experiences.' }}</p>
                 </section>
                 <aside class="rounded-2xl border border-[#E7E0D2] bg-white p-6">
                     <p class="text-[10px] font-bold uppercase tracking-[.18em] text-[#8A7448]">From this studio</p>

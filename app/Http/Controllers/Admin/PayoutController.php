@@ -15,20 +15,14 @@ class PayoutController extends Controller
 {
     public function index(): View
     {
-        $daysUntilWednesday = (3 - (int) now()->dayOfWeek + 7) % 7;
-
         return view('admin.payouts.index', [
             'active' => 'payouts',
             'requests' => SellerPayoutRequest::query()->with('sellerProfile')->latest('requested_at')->paginate(25),
-            'isPayoutDay' => now()->isWednesday(),
-            'nextPayoutDate' => now()->startOfDay()->addDays($daysUntilWednesday),
         ]);
     }
 
     public function dispatch(SellerPayoutRequest $sellerPayoutRequest, PaystackGateway $paystack): RedirectResponse
     {
-        abort_unless(now()->isWednesday(), 409, 'Paystack payout transfers can only be dispatched on Wednesdays.');
-
         $payout = $sellerPayoutRequest->load('sellerProfile');
         abort_unless($payout->status === 'pending' && $payout->sellerProfile?->payout_recipient_code, 409);
         $claimed = SellerPayoutRequest::query()->whereKey($payout->id)->where('status', 'pending')->update(['status' => 'processing']);

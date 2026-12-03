@@ -21,7 +21,7 @@
             <div class="relative z-10 max-w-xl py-16">
                 <p class="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.24em] text-[#D9B879]"><span class="h-px w-9 bg-[#D9B879]"></span> Made for meaningful moments</p>
                 <h1 class="mt-7 font-serif text-5xl leading-[1.08] tracking-[-0.035em] xl:text-6xl">A little more thought.<br><span class="font-normal italic text-[#D9B879]">A lot more meaning.</span></h1>
-                <p class="mt-6 max-w-md text-base leading-8 text-[#FAF7EF]/75">Meet independent Nigerian makers and find the kind of gift that makes someone feel truly seen.</p>
+                <p class="mt-6 max-w-md text-base leading-8 text-[#FAF7EF]/75">Discover thoughtful gifts and experiences from approved sellers across Nigeria.</p>
                 <div class="mt-12 flex items-center gap-4 border-t border-white/15 pt-6 text-sm text-[#FAF7EF]/80">
                     <span class="grid size-11 place-items-center rounded-full border border-[#D9B879]/50 text-lg text-[#D9B879]">✦</span>
                     <span>Thoughtfully found.<br><span class="text-[#D9B879]">Joyfully given.</span></span>

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ $page['csrfToken'] }}">
     <title>{{ $page['name'] }} | Giftmi</title>
-    <meta name="description" content="Discover {{ $page['name'] }} on Giftmi, an independent maker of thoughtful gifts and experiences.">
+    <meta name="description" content="Discover {{ $page['name'] }} on Giftmi, a Giftmi seller offering thoughtful gifts and experiences.">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-[#FAF7EF] font-sans text-[#242824] antialiased">

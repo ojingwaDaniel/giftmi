@@ -196,7 +196,7 @@ onBeforeUnmount(() => {
             <section v-else class="rounded-2xl border border-dashed border-[#D8D2C5] bg-white px-6 py-16 text-center">
                 <span class="mx-auto grid size-12 place-items-center rounded-full bg-[#F0E9D8] text-xl text-[#8A7448]" aria-hidden="true">▱</span>
                 <h2 class="mt-4 font-serif text-2xl text-[#183E35]">Your bag is waiting for something lovely.</h2>
-                <p class="mx-auto mt-2 max-w-md text-sm leading-6 text-[#89928B]">Explore products and experiences from independent makers and save a few here for later.</p>
+                <p class="mx-auto mt-2 max-w-md text-sm leading-6 text-[#89928B]">Explore products and experiences from Giftmi sellers and save a few here for later.</p>
                 <a :href="`${page.homeUrl}#gifts`" class="mt-6 inline-flex rounded-full bg-[#183E35] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#28584D]">Explore the marketplace →</a>
             </section>
         </main>

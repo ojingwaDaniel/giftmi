@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Find thoughtful gifts and memorable experiences from independent Nigerian makers and service providers.">
+    <meta name="description" content="Shop thoughtful gifts and experiences from approved sellers across Nigeria.">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Giftmi — Make Every Moment Giftable</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])

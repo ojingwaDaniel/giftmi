@@ -3,8 +3,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Meet independent makers and explore thoughtful gifts and experiences on Giftmi.">
-    <title>Our makers | Giftmi</title>
+    <meta name="description" content="Meet Giftmi sellers and explore their thoughtful gifts and experiences.">
+    <title>Our sellers | Giftmi</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-[#FAF7EF] font-sans text-[#242824] antialiased">
@@ -20,11 +20,11 @@
     <main class="mx-auto max-w-7xl px-5 pb-16 pt-12 sm:px-8 sm:pt-16">
         <div class="flex flex-wrap items-end justify-between gap-6 border-b border-[#E7E0D2] pb-8">
             <div class="max-w-2xl">
-                <p class="text-[10px] font-bold uppercase tracking-[.22em] text-[#8A7448]">Independent makers, thoughtfully found</p>
+                <p class="text-[10px] font-bold uppercase tracking-[.22em] text-[#8A7448]">Giftmi sellers, thoughtfully found</p>
                 <h1 class="mt-3 font-serif text-4xl leading-tight tracking-tight text-[#183E35] sm:text-6xl">Meet our sellers</h1>
-                <p class="mt-4 max-w-xl text-sm leading-7 text-[#69736C] sm:text-base">Get to know the small businesses behind the gifts. Explore their collections and follow the makers you love.</p>
+                <p class="mt-4 max-w-xl text-sm leading-7 text-[#69736C] sm:text-base">Get to know the businesses behind the gifts. Explore their collections and follow the sellers you love.</p>
             </div>
-            <p class="pb-1 text-sm text-[#7B827B]">{{ $sellers->total() }} {{ \Illuminate\Support\Str::plural('maker', $sellers->total()) }}</p>
+            <p class="pb-1 text-sm text-[#7B827B]">{{ $sellers->total() }} {{ \Illuminate\Support\Str::plural('seller', $sellers->total()) }}</p>
         </div>
 
         <form method="get" action="{{ route('marketplace.sellers.index') }}" class="mt-7 flex flex-wrap items-end gap-3 rounded-2xl border border-[#E7E0D2] bg-white p-4 sm:p-5">
@@ -53,13 +53,13 @@
                                     <span class="grid size-16 shrink-0 place-items-center rounded-2xl bg-[#183E35] font-serif text-3xl text-[#D9B879]">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($seller->business_name, 0, 1)) }}</span>
                                 @endif
                                 <div class="min-w-0">
-                                    <p class="text-[9px] font-bold uppercase tracking-[.16em] text-[#8A7448]">{{ $seller->businessCategory?->name ?? 'Independent maker' }}</p>
+                                    <p class="text-[9px] font-bold uppercase tracking-[.16em] text-[#8A7448]">{{ $seller->businessCategory?->name ?? 'Giftmi seller' }}</p>
                                     <h2 class="mt-1 truncate font-serif text-2xl text-[#183E35] group-hover:text-[#315D52]">{{ $seller->business_name }}</h2>
                                     <p class="mt-1 text-xs text-[#7B827B]">{{ $seller->listings_count }} {{ \Illuminate\Support\Str::plural('offering', $seller->listings_count) }}</p>
                                 </div>
                             </div>
                             <p class="mt-4 inline-flex items-center gap-2 rounded-full bg-[#F2F0E8] px-3 py-1.5 text-[11px] font-semibold text-[#52655B]"><span aria-hidden="true">⌖</span>{{ $seller->business_city ?: 'Location not listed' }}{{ $seller->business_state ? ', '.$seller->business_state : '' }}</p>
-                            <p class="mt-5 line-clamp-3 min-h-[4.5rem] text-sm leading-6 text-[#69736C]">{{ $seller->business_description ?: 'Discover thoughtful products and experiences from this independent maker.' }}</p>
+                            <p class="mt-5 line-clamp-3 min-h-[4.5rem] text-sm leading-6 text-[#69736C]">{{ $seller->business_description ?: 'Discover thoughtful products and experiences from this seller.' }}</p>
                             <span class="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#183E35]">Explore the collection <span aria-hidden="true" class="transition group-hover:translate-x-1">→</span></span>
                         </a>
                     </article>
@@ -69,7 +69,7 @@
         @else
             <section class="mt-10 rounded-3xl border border-dashed border-[#D8D2C5] bg-white/70 px-6 py-16 text-center">
                 <span class="mx-auto grid size-12 place-items-center rounded-full bg-[#F2EEDF] font-serif text-2xl text-[#8A7448]" aria-hidden="true">✦</span>
-                <h2 class="mt-4 font-serif text-2xl text-[#183E35]">Our maker community is growing.</h2>
+                <h2 class="mt-4 font-serif text-2xl text-[#183E35]">Our seller community is growing.</h2>
                 <p class="mt-2 text-sm text-[#73776F]">Approved seller collections will appear here.</p>
             </section>
         @endif
