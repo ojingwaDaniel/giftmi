@@ -61,7 +61,8 @@ return [
             'url' => env('AWS_URL'),
             'endpoint' => env('S3_ENDPOINT', env('AWS_ENDPOINT')),
             'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', env('S3_ENDPOINT') ? true : false),
-            'throw' => false,
+            // Let storage failures reach ListingImageStorage so the provider error is logged.
+            'throw' => true,
             'report' => false,
         ],
 
