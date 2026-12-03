@@ -42,9 +42,10 @@ class SellerApplicationController extends Controller
     {
         $storedPaths = [];
         $isReapplication = false;
+        $uploadDisk = config('filesystems.seller_uploads_disk', 'local');
 
         try {
-            DB::transaction(function () use ($request, &$storedPaths, &$isReapplication): void {
+            DB::transaction(function () use ($request, $uploadDisk, &$storedPaths, &$isReapplication): void {
                 $attributes = $request->safe()->only([
                     'business_name', 'business_description', 'business_category', 'business_type',
                     'business_address', 'business_city', 'business_state', 'business_phone', 'business_registration_number',
@@ -53,7 +54,7 @@ class SellerApplicationController extends Controller
 
                 foreach (['business_logo', 'business_banner'] as $imageField) {
                     if ($request->hasFile($imageField)) {
-                        $path = $request->file($imageField)->store('seller-applications/brand-assets', 'local');
+                        $path = $request->file($imageField)->store('seller-applications/brand-assets', $uploadDisk);
                         if ($path === false) {
                             throw new RuntimeException('The seller brand asset could not be stored.');
                         }
@@ -102,7 +103,7 @@ class SellerApplicationController extends Controller
                 }
 
                 foreach ($verificationDocuments as $document) {
-                    $path = $document->store('seller-applications/documents', 'local');
+                    $path = $document->store('seller-applications/documents', $uploadDisk);
                     if ($path === false) {
                         throw new RuntimeException('A seller verification document could not be stored.');
                     }
@@ -115,7 +116,7 @@ class SellerApplicationController extends Controller
                 }
             });
         } catch (Throwable $exception) {
-            Storage::disk('local')->delete($storedPaths);
+            Storage::disk($uploadDisk)->delete($storedPaths);
             throw $exception;
         }
 

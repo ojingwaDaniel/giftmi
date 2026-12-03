@@ -32,9 +32,11 @@
                     <article class="mt-5 overflow-hidden rounded-2xl border border-[#e9e4da] bg-[#fcfbf8]">
                         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#e9e4da] px-4 py-3">
                             <div><h3 class="text-sm font-semibold text-[#183b32]">{{ str($file['document']->document_type)->replace('_', ' ')->headline() }}</h3><p class="mt-1 text-[10px] uppercase tracking-wide text-[#89928b]">{{ $file['mimeType'] }} · {{ $file['statusLabel'] }}</p></div>
-                            <a class="rounded-full border border-[#d9ded5] bg-white px-3 py-2 text-xs font-semibold text-[#315c4d] hover:border-[#315c4d]" href="{{ $file['downloadUrl'] }}">Download ↓</a>
+                            @if ($file['available'])<a class="rounded-full border border-[#d9ded5] bg-white px-3 py-2 text-xs font-semibold text-[#315c4d] hover:border-[#315c4d]" href="{{ $file['downloadUrl'] }}">Download ↓</a>@endif
                         </div>
-                        @if (str_starts_with($file['mimeType'], 'image/'))
+                        @if (! $file['available'])
+                            <p class="px-4 py-6 text-sm text-[#a34434]">This upload is missing from app storage. Restore it from a backup or upload it again.</p>
+                        @elseif (str_starts_with($file['mimeType'], 'image/'))
                             <div class="grid min-h-40 place-items-center bg-[#f3f0e8] p-4"><img class="max-h-96 max-w-full rounded-xl object-contain" src="{{ $file['previewUrl'] }}" alt="{{ str($file['document']->document_type)->replace('_', ' ')->headline() }} submitted by {{ $sellerProfile->business_name }}" loading="lazy"></div>
                         @elseif ($file['mimeType'] === 'application/pdf')
                             <iframe class="h-[34rem] w-full bg-white" src="{{ $file['previewUrl'] }}" title="{{ str($file['document']->document_type)->replace('_', ' ')->headline() }} preview for {{ $sellerProfile->business_name }}" loading="lazy"></iframe>

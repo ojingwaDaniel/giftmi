@@ -52,7 +52,10 @@ class SellerProfileController extends Controller
 
         abort_unless($path, 404);
 
-        $disk = Storage::disk('local');
+        $disk = Storage::disk(config('filesystems.seller_uploads_disk', 'local'));
+        if (! $disk->exists($path)) {
+            $disk = Storage::disk('local');
+        }
         abort_unless($disk->exists($path), 404);
         $mimeType = $disk->mimeType($path);
         abort_unless(in_array($mimeType, ['image/jpeg', 'image/png', 'image/webp'], true), 415);

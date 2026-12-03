@@ -30,19 +30,27 @@ class SellerApplicationController extends Controller
         Gate::authorize('view', $sellerProfile);
         $sellerProfile->load('user:id,name,email');
 
-        $verificationDocuments = $sellerProfile->verificationDocuments()->latest()->get()->map(fn (SellerVerificationDocument $document): array => [
-            'document' => $document,
-            'mimeType' => Storage::disk('local')->mimeType($document->file_path) ?? 'application/octet-stream',
-            'statusLabel' => match ($document->status) {
-                'pending' => 'Current submission',
-                'rejected' => 'Rejected in previous review',
-                'superseded' => 'Replaced with a newer file',
-                'approved' => 'Approved previously',
-                default => str($document->status)->headline()->toString(),
-            },
-            'previewUrl' => route('admin.seller-applications.documents.preview', [$sellerProfile, $document]),
-            'downloadUrl' => route('admin.seller-applications.documents.download', [$sellerProfile, $document]),
-        ]);
+        $verificationDocuments = $sellerProfile->verificationDocuments()->latest()->get()->map(function (SellerVerificationDocument $document) use ($sellerProfile): array {
+            $disk = Storage::disk(config('filesystems.seller_uploads_disk', 'local'));
+            if (! $disk->exists($document->file_path)) {
+                $disk = Storage::disk('local');
+            }
+
+            return [
+                'document' => $document,
+                'available' => $disk->exists($document->file_path),
+                'mimeType' => $disk->exists($document->file_path) ? ($disk->mimeType($document->file_path) ?? 'application/octet-stream') : 'application/octet-stream',
+                'statusLabel' => match ($document->status) {
+                    'pending' => 'Current submission',
+                    'rejected' => 'Rejected in previous review',
+                    'superseded' => 'Replaced with a newer file',
+                    'approved' => 'Approved previously',
+                    default => str($document->status)->headline()->toString(),
+                },
+                'previewUrl' => route('admin.seller-applications.documents.preview', [$sellerProfile, $document]),
+                'downloadUrl' => route('admin.seller-applications.documents.download', [$sellerProfile, $document]),
+            ];
+        });
 
         return view('admin.seller-applications.show', compact('sellerProfile', 'verificationDocuments'));
     }
@@ -52,7 +60,10 @@ class SellerApplicationController extends Controller
         Gate::authorize('view', $sellerProfile);
         abort_unless($document->seller_profile_id === $sellerProfile->id, 404);
 
-        $disk = Storage::disk('local');
+        $disk = Storage::disk(config('filesystems.seller_uploads_disk', 'local'));
+        if (! $disk->exists($document->file_path)) {
+            $disk = Storage::disk('local');
+        }
         abort_unless($disk->exists($document->file_path), 404);
 
         $mimeType = $disk->mimeType($document->file_path);
@@ -69,6 +80,12 @@ class SellerApplicationController extends Controller
         Gate::authorize('view', $sellerProfile);
         abort_unless($document->seller_profile_id === $sellerProfile->id, 404);
 
-        return Storage::disk('local')->download($document->file_path);
+        $disk = Storage::disk(config('filesystems.seller_uploads_disk', 'local'));
+        if (! $disk->exists($document->file_path)) {
+            $disk = Storage::disk('local');
+        }
+        abort_unless($disk->exists($document->file_path), 404);
+
+        return $disk->download($document->file_path);
     }
 }
