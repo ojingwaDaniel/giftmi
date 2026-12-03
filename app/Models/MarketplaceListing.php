@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\MarketplaceListingStatus;
 use App\MarketplaceListingType;
+use App\Services\ListingImageStorage;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 #[Fillable([
     'seller_profile_id', 'type', 'title', 'description', 'category', 'price', 'currency',
@@ -53,6 +55,16 @@ class MarketplaceListing extends Model
     public function categoryRecord(): BelongsTo
     {
         return $this->belongsTo(MarketplaceCategory::class, 'category', 'slug');
+    }
+
+    public function imageUrl(): ?string
+    {
+        return app(ListingImageStorage::class)->url($this->image_path);
+    }
+
+    public function imageUrls(): Collection
+    {
+        return app(ListingImageStorage::class)->urls([$this->image_path, ...($this->image_gallery ?? [])]);
     }
 
     public function reviews(): HasMany

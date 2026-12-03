@@ -92,10 +92,9 @@ Route::get('/', function () {
                 'unfollowUrl' => route('customer.sellers.unfollow', $listing->seller_profile_id),
                 'rating' => (float) ($listing->reviews_avg_rating ?? 0),
                 'reviewCount' => (int) $listing->reviews_count,
-                'imageUrls' => collect([$listing->image_path, ...($listing->image_gallery ?? [])])->filter()->map(fn (string $path): string => Storage::disk('public')->url($path))->values(),
-                'imageUrl' => $listing->image_path
-                    ? Storage::disk('public')->url($listing->image_path)
-                    : asset($listing->type->value === 'product' ? 'images/gift-set.svg' : 'images/event-styling.svg'),
+                'imageUrls' => $listing->imageUrls(),
+                'imageUrl' => $listing->imageUrl()
+                    ?? asset($listing->type->value === 'product' ? 'images/gift-set.svg' : 'images/event-styling.svg'),
             ]);
     }
 

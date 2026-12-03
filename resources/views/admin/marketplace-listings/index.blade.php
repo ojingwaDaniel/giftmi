@@ -21,7 +21,7 @@
                 <article class="grid gap-5 rounded-3xl border border-[#E7E0D2] bg-white p-5 sm:grid-cols-[10rem_1fr] sm:p-6">
                     <div class="aspect-square overflow-hidden rounded-2xl bg-[#F2EEDF]">
                         @if ($listing->image_path)
-                            <img class="h-full w-full object-cover" src="{{ Illuminate\Support\Facades\Storage::disk('public')->url($listing->image_path) }}" alt="{{ $listing->title }}">
+                            <img class="h-full w-full object-cover" src="{{ $listing->imageUrl() }}" alt="{{ $listing->title }}">
                         @else
                             <div class="grid h-full place-items-center font-serif text-4xl text-[#8A7448]">✦</div>
                         @endif

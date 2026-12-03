@@ -9,7 +9,6 @@ use App\Models\CustomerWishlistItem;
 use App\Models\SupportTicket;
 use App\SellerApplicationStatus;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -61,9 +60,7 @@ class DashboardController extends Controller
                         && $item->listing?->sellerProfile?->status?->value === 'approved'
                         && ($item->listing?->type->value === 'service' || $item->listing?->stock_quantity >= $item->quantity),
                     'stock' => $item->listing?->type->value === 'service' ? 1 : ($item->listing?->stock_quantity ?? 0),
-                    'imageUrl' => $item->listing?->image_path
-                        ? Storage::disk('public')->url($item->listing->image_path)
-                        : asset('images/gift-set.svg'),
+                    'imageUrl' => $item->listing?->imageUrl() ?? asset('images/gift-set.svg'),
                     'updateUrl' => route('customer.cart.update', $item->listing),
                     'deleteUrl' => route('customer.cart.destroy', $item->listing),
                 ]),
@@ -75,9 +72,7 @@ class DashboardController extends Controller
                     'price' => (float) ($item->listing?->price ?? 0),
                     'available' => $item->listing?->status === MarketplaceListingStatus::Published
                         && $item->listing?->sellerProfile?->status?->value === 'approved',
-                    'imageUrl' => $item->listing?->image_path
-                        ? Storage::disk('public')->url($item->listing->image_path)
-                        : asset('images/gift-set.svg'),
+                    'imageUrl' => $item->listing?->imageUrl() ?? asset('images/gift-set.svg'),
                     'removeUrl' => $item->listing
                         ? route('customer.wishlist.destroy', $item->listing)
                         : route('customer.dashboard'),

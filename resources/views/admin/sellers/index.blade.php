@@ -52,7 +52,7 @@
                                 @forelse ($sellerProfile->listings as $listing)
                                     <article class="grid gap-4 rounded-xl border border-[#EEE9DF] bg-[#FCFBF8] p-4 sm:grid-cols-[5rem_minmax(0,1fr)]">
                                         @if ($listing->image_path)
-                                            <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($listing->image_path) }}" alt="{{ $listing->title }}" class="aspect-square w-20 rounded-lg bg-white object-cover">
+                                            <img src="{{ $listing->imageUrl() }}" alt="{{ $listing->title }}" class="aspect-square w-20 rounded-lg bg-white object-cover">
                                         @else
                                             <div class="grid aspect-square w-20 place-items-center rounded-lg bg-[#F1EFE8] text-[10px] font-semibold uppercase tracking-wide text-[#89928B]">No image</div>
                                         @endif

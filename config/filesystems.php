@@ -3,6 +3,7 @@
 return [
 
     'seller_uploads_disk' => env('SELLER_UPLOADS_DISK', env('S3_BUCKET') ? 's3' : 'local'),
+    'listing_images_disk' => env('LISTING_IMAGES_DISK', (env('S3_BUCKET') || env('AWS_BUCKET') || env('SELLER_UPLOADS_DISK') === 's3' || env('FILESYSTEM_DISK') === 's3') ? 's3' : 'public'),
 
     /*
     |--------------------------------------------------------------------------

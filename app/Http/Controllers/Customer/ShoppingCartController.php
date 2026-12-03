@@ -10,7 +10,6 @@ use App\Models\MarketplaceListing;
 use App\SellerApplicationStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class ShoppingCartController extends Controller
@@ -81,9 +80,8 @@ class ShoppingCartController extends Controller
             'available' => $listing->status === MarketplaceListingStatus::Published
                 && $listing->sellerProfile?->status === SellerApplicationStatus::Approved
                 && (! $isProduct || $listing->stock_quantity >= $quantity),
-            'imageUrl' => $listing->image_path
-                ? Storage::disk('public')->url($listing->image_path)
-                : asset($isProduct ? 'images/gift-set.svg' : 'images/event-styling.svg'),
+            'imageUrl' => $listing->imageUrl()
+                ?? asset($isProduct ? 'images/gift-set.svg' : 'images/event-styling.svg'),
         ];
     }
 }

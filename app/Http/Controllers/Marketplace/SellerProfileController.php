@@ -129,14 +129,9 @@ class SellerProfileController extends Controller
                     'cartUrl' => route('customer.cart.store', $listing),
                     'wishlistUrl' => route('customer.wishlist.store', $listing),
                     'wishlistRemoveUrl' => route('customer.wishlist.destroy', $listing),
-                    'imageUrls' => collect([$listing->image_path, ...($listing->image_gallery ?? [])])
-                        ->filter()
-                        ->map(fn (string $path): string => Storage::disk('public')->url($path))
-                        ->values()
-                        ->all(),
-                    'imageUrl' => $listing->image_path
-                        ? Storage::disk('public')->url($listing->image_path)
-                        : asset($listing->type->value === 'product' ? 'images/gift-set.svg' : 'images/event-styling.svg'),
+                    'imageUrls' => $listing->imageUrls()->all(),
+                    'imageUrl' => $listing->imageUrl()
+                        ?? asset($listing->type->value === 'product' ? 'images/gift-set.svg' : 'images/event-styling.svg'),
                 ])->all(),
             ],
         ]);

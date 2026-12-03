@@ -25,7 +25,7 @@
                 @forelse ($listings as $listing)
                     <article class="overflow-hidden rounded-2xl border border-[#E7E0D2] bg-white">
                         <div class="grid gap-4 p-5 sm:grid-cols-[6rem_minmax(0,1fr)] sm:p-6">
-                            @if ($listing->image_path)<img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($listing->image_path) }}" alt="{{ $listing->title }}" class="aspect-square w-24 rounded-xl bg-[#F2F0E8] object-cover">@else<div class="grid aspect-square w-24 place-items-center rounded-xl bg-[#F2F0E8] text-xs text-[#89928B]">No image</div>@endif
+                            @if ($listing->image_path)<img src="{{ $listing->imageUrl() }}" alt="{{ $listing->title }}" class="aspect-square w-24 rounded-xl bg-[#F2F0E8] object-cover">@else<div class="grid aspect-square w-24 place-items-center rounded-xl bg-[#F2F0E8] text-xs text-[#89928B]">No image</div>@endif
                             <div class="min-w-0">
                                 <div class="flex flex-wrap gap-2"><span class="rounded-full bg-[#EAF0E9] px-2.5 py-1 text-[10px] font-bold uppercase text-[#315C4D]">{{ $listing->type->value }}</span><span class="rounded-full bg-[#F3F1E9] px-2.5 py-1 text-[10px] font-semibold text-[#73776F]">{{ str($listing->status->value)->replace('_', ' ')->headline() }}</span></div>
                                 <h2 class="mt-2 font-serif text-2xl text-[#183E35]">{{ $listing->title }}</h2>

@@ -8,11 +8,11 @@ use App\MarketplaceListingStatus;
 use App\Models\MarketplaceCategory;
 use App\Models\MarketplaceOccasion;
 use App\Models\MarketplaceListing;
+use App\Services\ListingImageStorage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -38,8 +38,8 @@ class MarketplaceListingController extends Controller
             'price' => $listing->price,
             'status' => $listing->status->value,
             'reviewNotes' => $listing->review_notes,
-            'imageUrl' => $listing->image_path ? Storage::disk('public')->url($listing->image_path) : null,
-            'imageUrls' => collect([$listing->image_path, ...($listing->image_gallery ?? [])])->filter()->map(fn (string $path): string => Storage::disk('public')->url($path))->values(),
+            'imageUrl' => $listing->imageUrl(),
+            'imageUrls' => $listing->imageUrls(),
             'canEdit' => in_array($listing->status, [
                 MarketplaceListingStatus::Draft,
                 MarketplaceListingStatus::Rejected,
@@ -277,10 +277,10 @@ class MarketplaceListingController extends Controller
         return redirect()->route('seller.listings.index')->with('status', count($rows).' listings imported and sent for review. Add listing photos from Your listings after review.');
     }
 
-    public function store(MarketplaceListingRequest $request): RedirectResponse
+    public function store(MarketplaceListingRequest $request, ListingImageStorage $imageStorage): RedirectResponse
     {
         $sellerProfile = $request->user()->sellerProfile()->firstOrFail();
-        $imagePaths = collect($request->file('images', []))->map(fn ($image) => $image->store('marketplace-listings', 'public'));
+        $imagePaths = $imageStorage->storeMany($request->file('images', []));
         if ($imagePaths->contains(false)) { throw new RuntimeException('A listing image could not be stored.'); }
         $imagePaths = $imagePaths->all();
 
@@ -299,7 +299,7 @@ class MarketplaceListingController extends Controller
                 $listing->occasions()->sync($request->validated('occasions', []));
             });
         } catch (Throwable $exception) {
-            Storage::disk('public')->delete($imagePaths);
+            $imageStorage->delete($imagePaths);
 
             throw $exception;
         }
@@ -317,10 +317,10 @@ class MarketplaceListingController extends Controller
         return $this->formView($listing);
     }
 
-    public function update(MarketplaceListingRequest $request, MarketplaceListing $listing): RedirectResponse
+    public function update(MarketplaceListingRequest $request, MarketplaceListing $listing, ListingImageStorage $imageStorage): RedirectResponse
     {
         $previousImagePaths = collect([$listing->image_path, ...($listing->image_gallery ?? [])])->filter()->all();
-        $newImagePaths = collect($request->file('images', []))->map(fn ($image) => $image->store('marketplace-listings', 'public'))->all();
+        $newImagePaths = $imageStorage->storeMany($request->file('images', []))->all();
         if (in_array(false, $newImagePaths, true)) { throw new RuntimeException('A listing image could not be stored.'); }
 
         try {
@@ -340,13 +340,13 @@ class MarketplaceListingController extends Controller
                 $listing->occasions()->sync($request->validated('occasions', []));
             });
         } catch (Throwable $exception) {
-            Storage::disk('public')->delete($newImagePaths);
+            $imageStorage->delete($newImagePaths);
 
             throw $exception;
         }
 
         if ($newImagePaths) {
-            Storage::disk('public')->delete($previousImagePaths);
+            $imageStorage->delete($previousImagePaths);
         }
 
         return redirect()->route('seller.listings.index')
@@ -355,15 +355,13 @@ class MarketplaceListingController extends Controller
                 : 'Your listing has been saved as a draft.');
     }
 
-    public function destroy(MarketplaceListing $listing): RedirectResponse
+    public function destroy(MarketplaceListing $listing, ListingImageStorage $imageStorage): RedirectResponse
     {
         Gate::authorize('delete', $listing);
-        $imagePath = $listing->image_path;
+        $imagePaths = [$listing->image_path, ...($listing->image_gallery ?? [])];
         $listing->delete();
 
-        if ($imagePath) {
-            Storage::disk('public')->delete($imagePath);
-        }
+        $imageStorage->delete($imagePaths);
 
         return redirect()->route('seller.listings.index')->with('status', 'Your listing draft has been deleted.');
     }
@@ -394,8 +392,8 @@ class MarketplaceListingController extends Controller
                 'formMethod' => $listing ? 'PUT' : 'POST',
                 'listing' => $listing ? [
                     'status' => $listing->status->value,
-                    'imageUrl' => $listing->image_path ? Storage::disk('public')->url($listing->image_path) : null,
-                    'imageUrls' => collect([$listing->image_path, ...($listing->image_gallery ?? [])])->filter()->map(fn (string $path): string => Storage::disk('public')->url($path))->values(),
+                    'imageUrl' => $listing->imageUrl(),
+                    'imageUrls' => $listing->imageUrls(),
                 ] : null,
                 'values' => $values,
                 'categories' => MarketplaceCategory::query()
