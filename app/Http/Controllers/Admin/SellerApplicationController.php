@@ -8,7 +8,9 @@ use App\Models\SellerVerificationDocument;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class SellerApplicationController extends Controller
 {
@@ -31,15 +33,20 @@ class SellerApplicationController extends Controller
         $sellerProfile->load('user:id,name,email');
 
         $verificationDocuments = $sellerProfile->verificationDocuments()->latest()->get()->map(function (SellerVerificationDocument $document) use ($sellerProfile): array {
-            $disk = Storage::disk(config('filesystems.seller_uploads_disk', 'local'));
-            if (! $disk->exists($document->file_path)) {
-                $disk = Storage::disk('local');
+            $disk = $this->existingUploadDisk($document->file_path);
+            $mimeType = 'application/octet-stream';
+            if ($disk) {
+                try {
+                    $mimeType = $disk->mimeType($document->file_path) ?? $mimeType;
+                } catch (Throwable $exception) {
+                    report($exception);
+                }
             }
 
             return [
                 'document' => $document,
-                'available' => $disk->exists($document->file_path),
-                'mimeType' => $disk->exists($document->file_path) ? ($disk->mimeType($document->file_path) ?? 'application/octet-stream') : 'application/octet-stream',
+                'available' => $disk !== null,
+                'mimeType' => $mimeType,
                 'statusLabel' => match ($document->status) {
                     'pending' => 'Current submission',
                     'rejected' => 'Rejected in previous review',
@@ -60,13 +67,15 @@ class SellerApplicationController extends Controller
         Gate::authorize('view', $sellerProfile);
         abort_unless($document->seller_profile_id === $sellerProfile->id, 404);
 
-        $disk = Storage::disk(config('filesystems.seller_uploads_disk', 'local'));
-        if (! $disk->exists($document->file_path)) {
-            $disk = Storage::disk('local');
-        }
-        abort_unless($disk->exists($document->file_path), 404);
+        $disk = $this->existingUploadDisk($document->file_path);
+        abort_unless($disk, 404);
 
-        $mimeType = $disk->mimeType($document->file_path);
+        try {
+            $mimeType = $disk->mimeType($document->file_path);
+        } catch (Throwable $exception) {
+            report($exception);
+            abort(404);
+        }
         abort_unless(in_array($mimeType, ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'], true), 415);
 
         return $disk->response($document->file_path, null, [
@@ -80,12 +89,27 @@ class SellerApplicationController extends Controller
         Gate::authorize('view', $sellerProfile);
         abort_unless($document->seller_profile_id === $sellerProfile->id, 404);
 
-        $disk = Storage::disk(config('filesystems.seller_uploads_disk', 'local'));
-        if (! $disk->exists($document->file_path)) {
-            $disk = Storage::disk('local');
-        }
-        abort_unless($disk->exists($document->file_path), 404);
+        $disk = $this->existingUploadDisk($document->file_path);
+        abort_unless($disk, 404);
 
         return $disk->download($document->file_path);
+    }
+
+    private function existingUploadDisk(string $path): ?FilesystemAdapter
+    {
+        $diskNames = array_unique([config('filesystems.seller_uploads_disk', 'local'), 'local']);
+
+        foreach ($diskNames as $diskName) {
+            try {
+                $disk = Storage::disk($diskName);
+                if ($disk->exists($path)) {
+                    return $disk;
+                }
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        }
+
+        return null;
     }
 }

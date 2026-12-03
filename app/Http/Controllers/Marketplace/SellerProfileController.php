@@ -7,9 +7,11 @@ use App\Models\MarketplaceListing;
 use App\Models\SellerProfile;
 use App\SellerApplicationStatus;
 use Illuminate\Http\Request;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class SellerProfileController extends Controller
 {
@@ -52,12 +54,14 @@ class SellerProfileController extends Controller
 
         abort_unless($path, 404);
 
-        $disk = Storage::disk(config('filesystems.seller_uploads_disk', 'local'));
-        if (! $disk->exists($path)) {
-            $disk = Storage::disk('local');
+        $disk = $this->existingUploadDisk($path);
+        abort_unless($disk, 404);
+        try {
+            $mimeType = $disk->mimeType($path);
+        } catch (Throwable $exception) {
+            report($exception);
+            abort(404);
         }
-        abort_unless($disk->exists($path), 404);
-        $mimeType = $disk->mimeType($path);
         abort_unless(in_array($mimeType, ['image/jpeg', 'image/png', 'image/webp'], true), 415);
 
         return $disk->response($path, null, [
@@ -136,5 +140,23 @@ class SellerProfileController extends Controller
                 ])->all(),
             ],
         ]);
+    }
+
+    private function existingUploadDisk(string $path): ?FilesystemAdapter
+    {
+        $diskNames = array_unique([config('filesystems.seller_uploads_disk', 'local'), 'local']);
+
+        foreach ($diskNames as $diskName) {
+            try {
+                $disk = Storage::disk($diskName);
+                if ($disk->exists($path)) {
+                    return $disk;
+                }
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        }
+
+        return null;
     }
 }
