@@ -15,7 +15,14 @@ class SellerProfileController extends Controller
 {
     public function index(Request $request): View
     {
-        $states = config('marketplace.states');
+        $availableStates = SellerProfile::query()
+            ->where('status', SellerApplicationStatus::Approved)
+            ->whereNotNull('business_state')
+            ->where('business_state', '!=', '')
+            ->distinct()
+            ->pluck('business_state')
+            ->all();
+        $states = array_values(array_intersect(config('marketplace.states'), $availableStates));
         $selectedState = $request->query('state');
         if (! in_array($selectedState, $states, true)) {
             $selectedState = null;
