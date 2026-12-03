@@ -16,7 +16,13 @@ class ListingImageStorage
 
     public function store(UploadedFile $image): string|false
     {
-        return $image->storePublicly('marketplace-listings', $this->diskName());
+        try {
+            return $image->storePublicly('marketplace-listings', $this->diskName());
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return false;
+        }
     }
 
     public function storeMany(array $images): Collection

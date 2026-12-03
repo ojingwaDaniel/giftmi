@@ -16,9 +16,9 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
-use RuntimeException;
 use Throwable;
 
 class MarketplaceListingController extends Controller
@@ -280,9 +280,7 @@ class MarketplaceListingController extends Controller
     public function store(MarketplaceListingRequest $request, ListingImageStorage $imageStorage): RedirectResponse
     {
         $sellerProfile = $request->user()->sellerProfile()->firstOrFail();
-        $imagePaths = $imageStorage->storeMany($request->file('images', []));
-        if ($imagePaths->contains(false)) { throw new RuntimeException('A listing image could not be stored.'); }
-        $imagePaths = $imagePaths->all();
+        $imagePaths = $this->storeListingImages($request, $imageStorage);
 
         try {
             DB::transaction(function () use ($request, $sellerProfile, $imagePaths): void {
@@ -320,8 +318,7 @@ class MarketplaceListingController extends Controller
     public function update(MarketplaceListingRequest $request, MarketplaceListing $listing, ListingImageStorage $imageStorage): RedirectResponse
     {
         $previousImagePaths = collect([$listing->image_path, ...($listing->image_gallery ?? [])])->filter()->all();
-        $newImagePaths = $imageStorage->storeMany($request->file('images', []))->all();
-        if (in_array(false, $newImagePaths, true)) { throw new RuntimeException('A listing image could not be stored.'); }
+        $newImagePaths = $this->storeListingImages($request, $imageStorage);
 
         try {
             DB::transaction(function () use ($request, $listing, $newImagePaths): void {
@@ -455,5 +452,23 @@ class MarketplaceListingController extends Controller
             'service_location' => $isProduct ? null : ($attributes['service_location'] ?? null),
             'availability_notes' => $isProduct ? null : ($attributes['availability_notes'] ?? null),
         ];
+    }
+
+    /** @return array<int, string> */
+    private function storeListingImages(MarketplaceListingRequest $request, ListingImageStorage $imageStorage): array
+    {
+        $uploads = $request->file('images', []);
+        $uploads = is_array($uploads) ? $uploads : ($uploads ? [$uploads] : []);
+        $storedPaths = $imageStorage->storeMany($uploads);
+
+        if ($storedPaths->contains(false)) {
+            $imageStorage->delete($storedPaths->filter(fn ($path): bool => is_string($path))->all());
+
+            throw ValidationException::withMessages([
+                'images' => 'Giftmi could not save one or more listing photos. Please try again. If this continues, contact Giftmi support.',
+            ]);
+        }
+
+        return $storedPaths->all();
     }
 }
