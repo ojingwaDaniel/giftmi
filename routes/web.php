@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\SellerApplicationDecisionController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\MarketplaceListingModerationController;
+use App\Http\Controllers\Admin\MarketplaceCatalogController;
 use App\Http\Controllers\Admin\MarketplaceTaxonomyController;
 use App\Http\Controllers\Admin\CustomerController as AdminCustomerController;
 use App\Http\Controllers\Admin\SellerManagementController;
@@ -267,6 +268,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:administrator,
     Route::patch('/support/{supportTicket}', [AdminSupportTicketController::class, 'reply'])->name('support.reply');
     Route::get('/customers', [AdminCustomerController::class, 'index'])->name('customers.index');
     Route::get('/sellers', [SellerManagementController::class, 'index'])->name('sellers.index');
+    Route::patch('/sellers/{sellerProfile}/location', [SellerManagementController::class, 'updateLocation'])->name('sellers.location.update');
     Route::post('/sellers/{sellerProfile}/suspend', [SellerManagementController::class, 'suspend'])->name('sellers.suspend');
     Route::post('/sellers/{sellerProfile}/reinstate', [SellerManagementController::class, 'reinstate'])->name('sellers.reinstate');
     Route::get('/marketplace-taxonomy', [MarketplaceTaxonomyController::class, 'index'])->name('marketplace-taxonomy.index');
@@ -285,6 +287,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:administrator,
     Route::post('/marketplace-taxonomy/occasions/{marketplaceOccasion}/toggle', [MarketplaceTaxonomyController::class, 'toggleOccasion'])->name('marketplace-taxonomy.occasions.toggle');
     Route::get('/marketplace-listings', [MarketplaceListingModerationController::class, 'index'])
         ->name('marketplace-listings.index');
+    Route::get('/catalog', [MarketplaceCatalogController::class, 'index'])->name('catalog.index');
+    Route::patch('/catalog/{listing}/occasions', [MarketplaceCatalogController::class, 'updateOccasions'])->name('catalog.occasions.update');
     Route::post('/marketplace-listings/{listing}/review', [MarketplaceListingModerationController::class, 'review'])
         ->name('marketplace-listings.review');
     Route::get('/seller-applications', [App\Http\Controllers\Admin\SellerApplicationController::class, 'index'])

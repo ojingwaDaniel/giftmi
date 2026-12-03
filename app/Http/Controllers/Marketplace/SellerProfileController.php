@@ -13,16 +13,24 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class SellerProfileController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $states = config('marketplace.states');
+        $selectedState = $request->query('state');
+        if (! in_array($selectedState, $states, true)) {
+            $selectedState = null;
+        }
+
         $sellers = SellerProfile::query()
             ->where('status', SellerApplicationStatus::Approved)
+            ->when($selectedState, fn ($query) => $query->where('business_state', $selectedState))
             ->with('businessCategory')
             ->withCount(['listings' => fn ($query) => $query->published()])
             ->latest('reviewed_at')
-            ->paginate(12);
+            ->paginate(12)
+            ->withQueryString();
 
-        return view('marketplace.sellers.index', compact('sellers'));
+        return view('marketplace.sellers.index', compact('sellers', 'states', 'selectedState'));
     }
 
     public function brandAsset(SellerProfile $sellerProfile, string $asset): BinaryFileResponse
@@ -74,6 +82,8 @@ class SellerProfileController extends Controller
                 'name' => $sellerProfile->business_name,
                 'description' => $sellerProfile->business_description,
                 'category' => $sellerProfile->businessCategory?->name ?? str($sellerProfile->business_category)->replace('-', ' ')->headline()->toString(),
+                'city' => $sellerProfile->business_city,
+                'state' => $sellerProfile->business_state,
                 'logoUrl' => $sellerProfile->business_logo_path ? route('marketplace.sellers.asset', [$sellerProfile, 'logo']) : null,
                 'bannerUrl' => $sellerProfile->business_banner_path ? route('marketplace.sellers.asset', [$sellerProfile, 'banner']) : null,
                 'listingCount' => $listings->count(),

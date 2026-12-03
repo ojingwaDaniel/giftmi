@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class SellerManagementController extends Controller
@@ -16,10 +17,12 @@ class SellerManagementController extends Controller
     public function index(Request $request): View
     {
         $this->authorizeManagement($request);
+        $states = config('marketplace.states');
+        $selectedState = $request->query('state');
 
         $sellerProfiles = SellerProfile::query()
             ->with([
-                'user:id,name,email',
+                'user:id,name,email,city,state',
                 'businessCategory:id,name,slug',
                 'listings' => function (HasMany $query): void {
                     $query->select([
@@ -31,11 +34,34 @@ class SellerManagementController extends Controller
                     ->latest('updated_at');
                 },
             ])
+            ->when(in_array($selectedState, $states, true), fn ($query) => $query->where('business_state', $selectedState))
+            ->when($selectedState === 'unlisted', fn ($query) => $query->whereNull('business_state'))
             ->withCount('listings')
             ->latest()
-            ->paginate(25);
+            ->paginate(25)
+            ->withQueryString();
 
-        return view('admin.sellers.index', compact('sellerProfiles'));
+        return view('admin.sellers.index', compact('sellerProfiles', 'states', 'selectedState'));
+    }
+
+    public function updateLocation(Request $request, SellerProfile $sellerProfile): RedirectResponse
+    {
+        $this->authorizeManagement($request);
+        $validated = $request->validate([
+            'business_city' => ['nullable', 'string', 'max:100'],
+            'business_state' => ['nullable', Rule::in(config('marketplace.states'))],
+        ]);
+
+        if (filled($validated['business_city'] ?? null) !== filled($validated['business_state'] ?? null)) {
+            return back()->withErrors(['business_city' => 'Enter both the business city and state, or leave both blank.']);
+        }
+
+        $sellerProfile->update([
+            'business_city' => $validated['business_city'] ?? null,
+            'business_state' => $validated['business_state'] ?? null,
+        ]);
+
+        return back()->with('status', 'Seller business location updated.');
     }
 
     public function suspend(Request $request, SellerProfile $sellerProfile): RedirectResponse

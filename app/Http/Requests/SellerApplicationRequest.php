@@ -35,6 +35,8 @@ class SellerApplicationRequest extends FormRequest
             ],
             'business_type' => ['required', Rule::in(['products', 'services', 'both'])],
             'business_address' => ['required', 'string', 'max:500'],
+            'business_city' => ['required', 'string', 'max:100'],
+            'business_state' => ['required', Rule::in(config('marketplace.states'))],
             'business_phone' => ['required', 'string', 'max:30'],
             'business_registration_number' => ['nullable', 'string', 'max:100'],
             'business_logo' => ['nullable', 'image', 'mimes:webp', 'extensions:webp', 'dimensions:width=512,height=512', 'max:5120'],

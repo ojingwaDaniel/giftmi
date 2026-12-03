@@ -34,6 +34,7 @@ class SellerApplicationController extends Controller
                 ->orderBy('sort_order')
                 ->orderBy('name')
                 ->get(['name', 'slug']),
+            'states' => config('marketplace.states'),
         ]);
     }
 
@@ -46,7 +47,7 @@ class SellerApplicationController extends Controller
             DB::transaction(function () use ($request, &$storedPaths, &$isReapplication): void {
                 $attributes = $request->safe()->only([
                     'business_name', 'business_description', 'business_category', 'business_type',
-                    'business_address', 'business_phone', 'business_registration_number',
+                    'business_address', 'business_city', 'business_state', 'business_phone', 'business_registration_number',
                 ]);
                 $brandAssetPaths = [];
 

@@ -52,7 +52,7 @@
                 </label>
             </section>
             <section class="space-y-5 border-t border-[#eee8dd] pt-7">
-                <div><h2 class="font-serif text-2xl">Contact and location</h2><p class="mt-1 text-xs text-[#89928b]">This information is used for verification and is not shown publicly.</p></div>
+                <div><h2 class="font-serif text-2xl">Contact and location</h2><p class="mt-1 text-xs text-[#89928b]">Your city and state appear on your public Giftmi seller profile. Your street address and phone are kept private.</p></div>
                 <div class="grid gap-5 sm:grid-cols-2">
                     <label class="grid gap-2 text-sm font-semibold" for="business_phone"><span class="inline-flex items-center gap-1">Business phone <span class="text-[#A34434]" aria-hidden="true">*</span><span class="sr-only">required</span></span>
                         <input class="rounded-xl border border-[#d9ded5] px-4 py-3 font-normal outline-none focus:border-[#315c4d] focus:ring-2 focus:ring-[#315c4d]/15" id="business_phone" name="business_phone" value="{{ old('business_phone', $sellerProfile?->business_phone) }}" required autocomplete="tel" maxlength="30">
@@ -61,6 +61,21 @@
                     <label class="grid gap-2 text-sm font-semibold" for="business_registration_number"><span class="inline-flex items-center gap-2">Business registration number <span class="font-normal text-[#89928b]">(optional)</span></span>
                         <input class="rounded-xl border border-[#d9ded5] px-4 py-3 font-normal outline-none focus:border-[#315c4d] focus:ring-2 focus:ring-[#315c4d]/15" id="business_registration_number" name="business_registration_number" value="{{ old('business_registration_number', $sellerProfile?->business_registration_number) }}" maxlength="100">
                         @error('business_registration_number') <span class="text-xs font-normal text-red-700">{{ $message }}</span> @enderror
+                    </label>
+                </div>
+                <div class="grid gap-5 sm:grid-cols-2">
+                    <label class="grid gap-2 text-sm font-semibold" for="business_city"><span class="inline-flex items-center gap-1">Business city <span class="text-[#A34434]" aria-hidden="true">*</span><span class="sr-only">required</span></span>
+                        <input class="rounded-xl border border-[#d9ded5] px-4 py-3 font-normal outline-none focus:border-[#315c4d] focus:ring-2 focus:ring-[#315c4d]/15" id="business_city" name="business_city" value="{{ old('business_city', $sellerProfile?->business_city) }}" required maxlength="100" autocomplete="address-level2">
+                        @error('business_city') <span class="text-xs font-normal text-red-700">{{ $message }}</span> @enderror
+                    </label>
+                    <label class="grid gap-2 text-sm font-semibold" for="business_state"><span class="inline-flex items-center gap-1">Business state <span class="text-[#A34434]" aria-hidden="true">*</span><span class="sr-only">required</span></span>
+                        <select class="rounded-xl border border-[#d9ded5] bg-white px-4 py-3 font-normal outline-none focus:border-[#315c4d] focus:ring-2 focus:ring-[#315c4d]/15" id="business_state" name="business_state" required autocomplete="address-level1">
+                            <option value="">Choose your state</option>
+                            @foreach ($states as $state)
+                                <option value="{{ $state }}" @selected(old('business_state', $sellerProfile?->business_state) === $state)>{{ $state }}</option>
+                            @endforeach
+                        </select>
+                        @error('business_state') <span class="text-xs font-normal text-red-700">{{ $message }}</span> @enderror
                     </label>
                 </div>
                 <label class="grid gap-2 text-sm font-semibold" for="business_address"><span class="inline-flex items-center gap-1">Business address <span class="text-[#A34434]" aria-hidden="true">*</span><span class="sr-only">required</span></span>

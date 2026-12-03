@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
     'user_id', 'business_name', 'business_description', 'business_category', 'business_type',
-    'business_address', 'business_phone', 'business_registration_number', 'business_logo_path', 'payout_bank_code', 'payout_bank_name', 'payout_account_name', 'payout_account_number', 'payout_details_verified_at', 'payout_recipient_code',
+    'business_address', 'business_city', 'business_state', 'business_phone', 'business_registration_number', 'business_logo_path', 'payout_bank_code', 'payout_bank_name', 'payout_account_name', 'payout_account_number', 'payout_details_verified_at', 'payout_recipient_code',
     'business_banner_path', 'status', 'reviewed_by', 'reviewed_at', 'review_notes',
 ])]
 class SellerProfile extends Model

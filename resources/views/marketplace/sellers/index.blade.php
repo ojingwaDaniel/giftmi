@@ -27,6 +27,19 @@
             <p class="pb-1 text-sm text-[#7B827B]">{{ $sellers->total() }} {{ \Illuminate\Support\Str::plural('maker', $sellers->total()) }}</p>
         </div>
 
+        <form method="get" action="{{ route('marketplace.sellers.index') }}" class="mt-7 flex flex-wrap items-end gap-3 rounded-2xl border border-[#E7E0D2] bg-white p-4 sm:p-5">
+            <label for="seller-state" class="grid min-w-56 flex-1 gap-2 text-xs font-semibold text-[#53645D]">Find sellers by state
+                <select id="seller-state" name="state" class="rounded-xl border border-[#DDD7C9] bg-white px-4 py-3 text-sm font-normal text-[#343A34]">
+                    <option value="">All states</option>
+                    @foreach ($states as $state)
+                        <option value="{{ $state }}" @selected($selectedState === $state)>{{ $state }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <button class="rounded-full bg-[#183E35] px-5 py-3 text-xs font-semibold text-white transition hover:bg-[#28584D]" type="submit">Show sellers</button>
+            @if ($selectedState)<a class="rounded-full border border-[#DCD6C9] px-5 py-3 text-xs font-semibold text-[#53645D]" href="{{ route('marketplace.sellers.index') }}">Clear filter</a>@endif
+        </form>
+
         @if ($sellers->isNotEmpty())
             <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ($sellers as $seller)
@@ -44,6 +57,7 @@
                                     <p class="mt-1 text-xs text-[#7B827B]">{{ $seller->listings_count }} {{ \Illuminate\Support\Str::plural('offering', $seller->listings_count) }}</p>
                                 </div>
                             </div>
+                            <p class="mt-4 inline-flex items-center gap-2 rounded-full bg-[#F2F0E8] px-3 py-1.5 text-[11px] font-semibold text-[#52655B]"><span aria-hidden="true">⌖</span>{{ $seller->business_city ?: 'Location not listed' }}{{ $seller->business_state ? ', '.$seller->business_state : '' }}</p>
                             <p class="mt-5 line-clamp-3 min-h-[4.5rem] text-sm leading-6 text-[#69736C]">{{ $seller->business_description ?: 'Discover thoughtful products and experiences from this independent maker.' }}</p>
                             <span class="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#183E35]">Explore the collection <span aria-hidden="true" class="transition group-hover:translate-x-1">→</span></span>
                         </a>
