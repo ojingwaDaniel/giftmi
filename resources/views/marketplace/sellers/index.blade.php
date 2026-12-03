@@ -47,7 +47,8 @@
                         <a href="{{ route('marketplace.sellers.show', $seller) }}" class="block p-6 sm:p-7">
                             <div class="flex items-center gap-4">
                                 @if ($seller->business_logo_path)
-                                    <img src="{{ route('marketplace.sellers.asset', [$seller, 'logo']) }}" alt="{{ $seller->business_name }} business logo" class="size-16 shrink-0 rounded-2xl border border-[#E7E0D2] bg-[#FAF7EF] object-contain p-1.5" loading="lazy">
+                                    <img src="{{ route('marketplace.sellers.asset', [$seller, 'logo']) }}" alt="{{ $seller->business_name }} business logo" class="size-16 shrink-0 rounded-2xl border border-[#E7E0D2] bg-[#FAF7EF] object-contain p-1.5" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='grid'">
+                                    <span class="size-16 shrink-0 place-items-center rounded-2xl bg-[#183E35] font-serif text-3xl text-[#D9B879]" style="display:none">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($seller->business_name, 0, 1)) }}</span>
                                 @else
                                     <span class="grid size-16 shrink-0 place-items-center rounded-2xl bg-[#183E35] font-serif text-3xl text-[#D9B879]">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($seller->business_name, 0, 1)) }}</span>
                                 @endif

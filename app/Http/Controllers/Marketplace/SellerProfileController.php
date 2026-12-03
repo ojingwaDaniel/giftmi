@@ -9,7 +9,7 @@ use App\SellerApplicationStatus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SellerProfileController extends Controller
 {
@@ -40,7 +40,7 @@ class SellerProfileController extends Controller
         return view('marketplace.sellers.index', compact('sellers', 'states', 'selectedState'));
     }
 
-    public function brandAsset(SellerProfile $sellerProfile, string $asset): BinaryFileResponse
+    public function brandAsset(SellerProfile $sellerProfile, string $asset): StreamedResponse
     {
         abort_unless($sellerProfile->status === SellerApplicationStatus::Approved, 404);
 
@@ -54,11 +54,14 @@ class SellerProfileController extends Controller
 
         $disk = Storage::disk('local');
         abort_unless($disk->exists($path), 404);
+        $mimeType = $disk->mimeType($path);
+        abort_unless(in_array($mimeType, ['image/jpeg', 'image/png', 'image/webp'], true), 415);
 
-        return response()->file($disk->path($path), [
+        return $disk->response($path, null, [
+            'Content-Type' => $mimeType,
             'Cache-Control' => 'public, max-age=3600',
             'X-Content-Type-Options' => 'nosniff',
-        ]);
+        ], 'inline');
     }
 
     public function __invoke(Request $request, SellerProfile $sellerProfile): View

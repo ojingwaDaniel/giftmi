@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 const props = defineProps({ page: { type: Object, required: true } });
 const isFollowing = ref(props.page.isFollowing);
 const logoUnavailable = ref(false);
+const bannerUnavailable = ref(false);
 const isUpdatingFollow = ref(false);
 const addingListingId = ref(null);
 const recentlyAddedListingId = ref(null);
@@ -100,7 +101,7 @@ async function toggleWishlist(listing) {
 
         <section class="mx-auto max-w-7xl px-5 pb-8 pt-7 sm:px-8 sm:pt-10">
             <div class="relative isolate overflow-hidden rounded-[2rem] border border-[#E7E0D2] bg-[#183E35] text-white">
-                <img v-if="page.bannerUrl" :src="page.bannerUrl" :alt="`${page.name} banner`" class="absolute inset-0 -z-20 size-full object-cover opacity-35">
+                <img v-if="page.bannerUrl && !bannerUnavailable" :src="page.bannerUrl" :alt="`${page.name} banner`" class="absolute inset-0 -z-20 size-full object-cover opacity-35" @error="bannerUnavailable = true">
                 <div class="absolute inset-0 -z-10 bg-gradient-to-r from-[#12352E]/95 via-[#183E35]/85 to-[#183E35]/40"></div>
                 <div class="relative flex min-h-64 flex-col justify-end gap-5 p-6 sm:min-h-80 sm:flex-row sm:items-end sm:justify-between sm:p-10">
                     <div class="flex items-end gap-4 sm:gap-6">
