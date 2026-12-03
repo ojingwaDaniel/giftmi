@@ -30,7 +30,7 @@ class GoogleAuthController extends Controller
 
         $query = http_build_query([
             'client_id' => config('services.google.client_id'),
-            'redirect_uri' => config('services.google.redirect'),
+            'redirect_uri' => $this->googleRedirectUri(),
             'response_type' => 'code',
             'scope' => 'openid email profile',
             'state' => $state,
@@ -62,7 +62,7 @@ class GoogleAuthController extends Controller
                 'code' => $request->string('code')->toString(),
                 'client_id' => config('services.google.client_id'),
                 'client_secret' => config('services.google.client_secret'),
-                'redirect_uri' => config('services.google.redirect'),
+                'redirect_uri' => $this->googleRedirectUri(),
                 'grant_type' => 'authorization_code',
             ]);
 
@@ -171,6 +171,18 @@ class GoogleAuthController extends Controller
     {
         return filled(config('services.google.client_id'))
             && filled(config('services.google.client_secret'))
-            && filled(config('services.google.redirect'));
+            && filled($this->googleRedirectUri());
+    }
+
+    private function googleRedirectUri(): string
+    {
+        $applicationUrl = rtrim((string) config('app.url'), '/');
+        $redirectUri = trim((string) config('services.google.redirect'));
+
+        if ($redirectUri === '') {
+            return $applicationUrl.'/auth/google/callback';
+        }
+
+        return str_replace(['${APP_URL}', '$APP_URL'], $applicationUrl, $redirectUri);
     }
 }

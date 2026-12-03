@@ -1,5 +1,14 @@
 <?php
 
+$googleApplicationUrl = rtrim((string) env('APP_URL', 'http://localhost'), '/');
+$googleRedirectUri = env('GOOGLE_REDIRECT_URI');
+
+if (! is_string($googleRedirectUri) || trim($googleRedirectUri) === '') {
+    $googleRedirectUri = $googleApplicationUrl.'/auth/google/callback';
+} else {
+    $googleRedirectUri = str_replace(['${APP_URL}', '$APP_URL'], $googleApplicationUrl, $googleRedirectUri);
+}
+
 return [
 
     /*
@@ -42,7 +51,7 @@ return [
     'google' => [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
-        'redirect' => env('GOOGLE_REDIRECT_URI'),
+        'redirect' => $googleRedirectUri,
     ],
 
 ];
