@@ -3,7 +3,9 @@
 return [
 
     'seller_uploads_disk' => env('SELLER_UPLOADS_DISK', env('S3_BUCKET') ? 's3' : 'local'),
-    'listing_images_disk' => env('LISTING_IMAGES_DISK', (env('S3_BUCKET') || env('AWS_BUCKET') || env('SELLER_UPLOADS_DISK') === 's3' || env('FILESYSTEM_DISK') === 's3') ? 's3' : 'public'),
+    // Listing photos use the public local disk unless a dedicated image disk is explicitly configured.
+    // Seller verification uploads may use S3 independently, so do not infer their storage choice here.
+    'listing_images_disk' => env('LISTING_IMAGES_DISK', 'public'),
 
     /*
     |--------------------------------------------------------------------------
