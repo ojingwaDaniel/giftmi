@@ -16,8 +16,19 @@ class ListingImageStorage
 
     public function store(UploadedFile $image): string|false
     {
+        $diskName = $this->diskName();
+
         try {
-            return $image->storePublicly('marketplace-listings', $this->diskName());
+            $isObjectStorage = config("filesystems.disks.{$diskName}.driver") === 's3';
+            $path = $isObjectStorage
+                ? $image->store('marketplace-listings', $diskName)
+                : $image->storePublicly('marketplace-listings', $diskName);
+
+            if (! $path) {
+                logger()->error('Listing photo storage returned no path.', ['disk' => $diskName]);
+            }
+
+            return $path;
         } catch (Throwable $exception) {
             report($exception);
 
@@ -41,7 +52,7 @@ class ListingImageStorage
                 $disk = Storage::disk($diskName);
 
                 if ($disk->exists($path)) {
-                    return $this->secureUrl($disk->url($path));
+                    return $this->urlForDisk($disk, $diskName, $path);
                 }
             } catch (Throwable) {
                 // A disk may be unconfigured on a local or preview environment.
@@ -49,7 +60,9 @@ class ListingImageStorage
         }
 
         try {
-            return $this->secureUrl(Storage::disk($this->diskName())->url($path));
+            $diskName = $this->diskName();
+
+            return $this->urlForDisk(Storage::disk($diskName), $diskName, $path);
         } catch (Throwable) {
             return null;
         }
@@ -84,5 +97,18 @@ class ListingImageStorage
         }
 
         return $url;
+    }
+
+    private function urlForDisk(mixed $disk, string $diskName, string $path): string
+    {
+        if (config("filesystems.disks.{$diskName}.driver") === 's3') {
+            try {
+                return $this->secureUrl($disk->temporaryUrl($path, now()->addDays(6)));
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        }
+
+        return $this->secureUrl($disk->url($path));
     }
 }
