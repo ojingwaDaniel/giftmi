@@ -13,6 +13,9 @@
         <p class="text-xs font-bold uppercase tracking-[0.16em] text-[#c76e50]">Seller community</p>
         <h1 class="mt-2 font-serif text-4xl tracking-tight sm:text-5xl">{{ $sellerProfile ? 'Update your application and reapply' : 'Tell us about your business' }}</h1>
         <p class="mt-4 max-w-2xl text-sm leading-7 text-[#78847d]">@if ($sellerProfile)Update the details Giftmi asked you to review, then send your application back to our team.@else Tell us about what you make or the experiences you offer. Our team reviews each application before a seller can publish on Giftmi.@endif</p>
+        @if (session('status'))
+            <p role="status" class="mt-6 rounded-2xl border border-[#D9B879]/60 bg-[#F7F0DF] px-5 py-4 text-sm leading-6 text-[#5B4B2B]">{{ session('status') }}</p>
+        @endif
         @if ($errors->any())
             <div role="alert" class="mt-6 rounded-2xl border border-[#edc2b8] bg-[#fff0ec] px-5 py-4 text-sm text-[#8a392a]">Please review the highlighted fields and try again.</div>
         @endif

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\Role;
 use App\Models\User;
+use App\SellerApplicationStatus;
 use App\Services\CustomerCartService;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\RedirectResponse;
@@ -131,7 +132,7 @@ class GoogleAuthController extends Controller
                 $user->forceFill(['email_verified_at' => now()])->save();
                 $user->roles()->attach($customerRole);
 
-                return ['user' => $user, 'created' => true];
+                return ['user' => $user];
             }
 
             $user->forceFill([
@@ -139,7 +140,7 @@ class GoogleAuthController extends Controller
                 'email_verified_at' => $user->email_verified_at ?? now(),
             ])->save();
 
-            return ['user' => $user, 'created' => false];
+            return ['user' => $user];
         });
 
         if ($account === null) {
@@ -152,12 +153,18 @@ class GoogleAuthController extends Controller
         $request->session()->regenerate();
         $customerCartService->mergeGuestCart($request, $user);
 
-        if ($account['created'] && $accountType === 'seller') {
-            return redirect()->route('seller.application.create')->with('status', 'Your Giftmi account is ready. Complete your seller application to start onboarding.');
-        }
-
         if ($user->hasRole('super_administrator') || $user->hasRole('administrator')) {
             return redirect()->intended(route('admin.dashboard'));
+        }
+
+        if ($accountType === 'seller') {
+            $sellerProfile = $user->sellerProfile;
+
+            if (! $sellerProfile || $sellerProfile->status === SellerApplicationStatus::Rejected) {
+                return redirect()->route('seller.application.create')->with('status', 'Your Google sign-in is connected to your account. Complete your seller application below to finish registration and begin onboarding.');
+            }
+
+            return redirect()->intended(route('seller.dashboard'));
         }
 
         if ($user->hasRole('seller') || $user->sellerProfile()->exists()) {
