@@ -20,6 +20,7 @@ const props = defineProps({
     customerOrdersUrl: { type: String, required: true },
     applicationUrl: { type: String, required: true },
     applicationStatus: { type: String, required: true },
+    latestRejectedListing: { type: Object, default: () => ({ title: '', type: '', reviewNotes: '' }) },
     listingCount: { type: Number, required: true },
     publishedListingCount: { type: Number, required: true },
     csrfToken: { type: String, required: true },
@@ -29,6 +30,8 @@ const firstName = computed(() => props.ownerName.trim().split(/\s+/)[0] || 'ther
 const isSellerApproved = computed(() => props.applicationStatus === 'approved');
 const isSellerRejected = computed(() => props.applicationStatus === 'rejected');
 const isSellerSuspended = computed(() => props.applicationStatus === 'suspended');
+const hasRejectedListing = computed(() => Boolean(props.latestRejectedListing.title));
+const rejectedListingKind = computed(() => props.latestRejectedListing.type === 'service' ? 'service' : 'product');
 const applicationStatusMessage = computed(() => {
     if (isSellerRejected.value) return 'Giftmi reviewed your application and asked for changes. Read the feedback in Seller application, update your details, and resubmit. Seller tools stay locked during review.';
     if (isSellerSuspended.value) return 'Your seller account is suspended, so seller tools are locked. Please contact Giftmi support for next steps.';
@@ -37,7 +40,9 @@ const applicationStatusMessage = computed(() => {
 const hasListings = computed(() => props.listingCount > 0);
 const hasPublishedListings = computed(() => props.publishedListingCount > 0);
 const hasCustomerOrder = computed(() => props.ordersCount > 0);
-const applicationStatusLabel = computed(() => props.applicationStatus.replaceAll('_', ' ').replace(/\b\w/g, (character) => character.toUpperCase()));
+const applicationStatusLabel = computed(() => props.applicationStatus === 'approved'
+    ? 'Seller account approved'
+    : props.applicationStatus.replaceAll('_', ' ').replace(/\b\w/g, (character) => character.toUpperCase()));
 
 const workspacePage = {
     homeUrl: props.homeUrl,
@@ -62,7 +67,7 @@ const steps = computed(() => [
     },
     {
         title: hasListings.value ? 'First listing created' : 'Create your first listing',
-        description: !hasListings.value ? 'Add a product or service and send it for review.' : hasPublishedListings.value ? 'Your listing is live on Giftmi.' : 'Your listing is saved or waiting for review.',
+        description: hasRejectedListing.value ? `Giftmi returned “${props.latestRejectedListing.title}” for changes.` : !hasListings.value ? 'Add a product or service and send it for review.' : hasPublishedListings.value ? 'Your listing is live on Giftmi.' : 'Your listing is saved or waiting for review.',
         complete: hasListings.value,
     },
     {
@@ -96,6 +101,12 @@ const upcoming = computed(() => [
                 <span class="inline-flex w-fit items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-semibold" :class="isSellerApproved ? 'border-[#D9B879]/60 bg-[#FBF8EF] text-[#6D5B35]' : 'border-[#E4D2A9] bg-[#FBF7EA] text-[#6D5B35]'"><span class="size-1.5 rounded-full bg-[#9C8144]"></span> {{ applicationStatusLabel }}</span>
             </div>
 
+            <section v-if="hasRejectedListing" class="mt-6 rounded-2xl border border-[#E4C7C1] bg-[#FFF5F2] px-5 py-4 text-[#8A392A]" role="alert" aria-live="polite">
+                <p class="text-sm font-bold">Your latest {{ rejectedListingKind }} was not approved</p>
+                <p class="mt-1 text-sm leading-6"><span class="font-semibold">{{ latestRejectedListing.title }}</span> needs changes before it can appear on Giftmi.</p>
+                <p v-if="latestRejectedListing.reviewNotes" class="mt-2 text-sm leading-6">{{ latestRejectedListing.reviewNotes }}</p>
+                <a :href="listingIndexUrl" class="mt-3 inline-flex text-sm font-semibold underline underline-offset-4">View listing feedback →</a>
+            </section>
             <p v-if="!isSellerApproved" class="mt-6 rounded-2xl border px-5 py-4 text-sm leading-6" :class="isSellerRejected ? 'border-[#E4C7C1] bg-[#FFF5F2] text-[#8A392A]' : 'border-[#E4D2A9] bg-[#FBF7EA] text-[#6D5B35]'">{{ applicationStatusMessage }}</p>
 
             <section class="mt-8 grid gap-5 lg:grid-cols-[1.35fr_.65fr]">
@@ -103,8 +114,8 @@ const upcoming = computed(() => [
                     <div class="pointer-events-none absolute -right-14 -top-28 -z-10 size-80 rounded-full border border-[#D9B879]/20"></div>
                     <div class="pointer-events-none absolute -right-2 -top-16 -z-10 size-56 rounded-full border border-[#D9B879]/20"></div>
                     <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D9B879]">Your next chapter</p>
-                    <h2 class="mt-4 max-w-xl font-serif text-3xl leading-tight sm:text-4xl">{{ hasPublishedListings ? 'Your first listing is live.' : hasListings ? 'Your collection is taking shape.' : 'Let’s make your first listing something worth finding.' }}</h2>
-                    <p class="mt-4 max-w-lg text-sm leading-7 text-[#FAF7EF]/75">{{ isSellerApproved ? 'Manage the products and services you offer. Our team reviews submitted changes before they appear in the marketplace.' : 'Your dashboard is ready. Seller tools unlock after your application is approved.' }}</p>
+                    <h2 class="mt-4 max-w-xl font-serif text-3xl leading-tight sm:text-4xl">{{ hasRejectedListing ? 'Your latest listing needs an update.' : hasPublishedListings ? 'Your first listing is live.' : hasListings ? 'Your collection is taking shape.' : 'Let’s make your first listing something worth finding.' }}</h2>
+                    <p class="mt-4 max-w-lg text-sm leading-7 text-[#FAF7EF]/75">{{ hasRejectedListing ? `Giftmi reviewed ${latestRejectedListing.title} and left feedback to help you prepare it for the marketplace.` : isSellerApproved ? 'Manage the products and services you offer. Our team reviews submitted changes before they appear in the marketplace.' : 'Your dashboard is ready. Seller tools unlock after your application is approved.' }}</p>
                     <a v-if="isSellerApproved" :href="listingIndexUrl" class="mt-7 inline-flex items-center gap-2 rounded-full bg-[#D9B879] px-5 py-3 text-sm font-semibold text-[#183E35] transition hover:bg-[#E7C98F]">Manage your listings <span aria-hidden="true">→</span></a>
                     <a v-else :href="applicationUrl" class="mt-7 inline-flex items-center gap-2 rounded-full bg-[#D9B879] px-5 py-3 text-sm font-semibold text-[#183E35] transition hover:bg-[#E7C98F]">{{ isSellerRejected ? 'Review feedback & reapply' : 'View application' }} <span aria-hidden="true">→</span></a>
                 </div>

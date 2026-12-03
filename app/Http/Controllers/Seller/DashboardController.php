@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Seller;
 
 use App\Http\Controllers\Controller;
+use App\MarketplaceListingStatus;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -15,11 +16,20 @@ class DashboardController extends Controller
         $publishedListingCount = $sellerProfile->listings()
             ->where('status', 'published')
             ->count();
+        $latestListing = $sellerProfile->listings()->latest('updated_at')->first();
+        $latestRejectedListing = $latestListing?->status === MarketplaceListingStatus::Rejected
+            ? [
+                'title' => $latestListing->title,
+                'type' => $latestListing->type->value,
+                'reviewNotes' => $latestListing->review_notes,
+            ]
+            : null;
 
         return view('seller.dashboard', [
             'sellerProfile' => $sellerProfile,
             'listingCount' => $listingCount,
             'publishedListingCount' => $publishedListingCount,
+            'latestRejectedListing' => $latestRejectedListing,
             'ordersCount' => $sellerProfile->sellerOrders()->whereHas('order', fn ($query) => $query->where('payment_status', 'paid'))->count(),
             'newOrdersCount' => $sellerProfile->sellerOrders()->whereNull('seller_viewed_at')->whereHas('order', fn ($query) => $query->where('payment_status', 'paid'))->count(),
             'listingIndexUrl' => route('seller.listings.index'),
