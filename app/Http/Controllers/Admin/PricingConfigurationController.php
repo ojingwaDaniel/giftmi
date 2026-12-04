@@ -48,6 +48,24 @@ class PricingConfigurationController extends Controller
         return back()->with('status', 'Marketplace fees updated. New orders will use these rates.');
     }
 
+    public function updateLogistics(Request $request): RedirectResponse
+    {
+        $this->authorizeManagement($request);
+        $allowed = config('logistics.enabled_methods', ['seller', 'pickup']);
+        $validated = $request->validate([
+            'logistics_markup_percent' => ['required', 'numeric', 'min:0', 'max:100'],
+            'logistics_handling_fee' => ['required', 'numeric', 'min:0', 'max:100000'],
+            'logistics_enabled_methods' => ['required', 'array', 'min:1'],
+            'logistics_enabled_methods.*' => ['string', Rule::in($allowed)],
+        ]);
+        DB::transaction(function () use ($validated): void {
+            MarketplacePricingSetting::updateOrCreate(['key' => 'logistics_markup_percent'], ['value' => $validated['logistics_markup_percent']]);
+            MarketplacePricingSetting::updateOrCreate(['key' => 'logistics_handling_fee'], ['value' => $validated['logistics_handling_fee']]);
+            MarketplacePricingSetting::updateOrCreate(['key' => 'logistics_enabled_methods'], ['value' => implode(',', $validated['logistics_enabled_methods'])]);
+        });
+        return back()->with('status', 'Logistics markup, handling fee and enabled delivery methods saved.');
+    }
+
     public function storeZone(Request $request): RedirectResponse
     {
         $this->authorizeManagement($request);

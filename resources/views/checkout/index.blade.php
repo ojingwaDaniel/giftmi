@@ -25,6 +25,7 @@
                     <div class="mb-5"><p class="text-[10px] font-bold uppercase tracking-[.18em] text-[#8A7448]">01 · Your details</p><h2 class="mt-1 font-serif text-2xl text-[#183E35]">Where should we reach you?</h2></div>
                     <div class="grid gap-4 sm:grid-cols-2">
                         <label class="text-xs font-semibold text-[#53645D] sm:col-span-2">Phone number<input name="phone" value="{{ old('phone', $customer->phone) }}" required autocomplete="tel" class="mt-2 w-full rounded-xl border border-[#DDD7C9] bg-[#FCFBF8] px-4 py-3 text-sm text-[#242824] outline-none focus:border-[#183E35] focus:ring-2 focus:ring-[#183E35]/10"></label>
+                        @if ($hasProducts)<div class="grid gap-4 sm:col-span-2 sm:grid-cols-2"><label class="text-xs font-semibold text-[#53645D]">Gift recipient name<input id="recipient-name" name="recipient_name" value="{{ old('recipient_name', $customer->name) }}" class="mt-2 w-full rounded-xl border border-[#DDD7C9] bg-[#FCFBF8] px-4 py-3 text-sm" autocomplete="name"></label><label class="text-xs font-semibold text-[#53645D]">Recipient phone<input id="recipient-phone" name="recipient_phone" value="{{ old('recipient_phone', $customer->phone) }}" class="mt-2 w-full rounded-xl border border-[#DDD7C9] bg-[#FCFBF8] px-4 py-3 text-sm" autocomplete="tel"></label><label class="text-xs font-semibold text-[#53645D] sm:col-span-2">Recipient email <span class="font-normal text-[#89928B]">(optional)</span><input id="recipient-email" name="recipient_email" type="email" value="{{ old('recipient_email') }}" class="mt-2 w-full rounded-xl border border-[#DDD7C9] bg-[#FCFBF8] px-4 py-3 text-sm"></label><label class="text-xs font-semibold text-[#53645D] sm:col-span-2">Delivery instructions <span class="font-normal text-[#89928B]">(optional)</span><textarea name="delivery_instructions" class="mt-2 w-full rounded-xl border border-[#DDD7C9] bg-[#FCFBF8] px-4 py-3 text-sm" rows="2">{{ old('delivery_instructions') }}</textarea></label><label class="flex items-center gap-2 text-xs font-semibold text-[#53645D] sm:col-span-2"><input type="checkbox" name="is_anonymous_gift" value="1" @checked(old('is_anonymous_gift'))> Keep me anonymous to the recipient</label></div>@endif
                         @if ($hasProducts)
                             <label class="text-xs font-semibold text-[#53645D] sm:col-span-2">Street address<input name="address_line_1" value="{{ old('address_line_1', $customer->address_line_1) }}" required autocomplete="address-line1" class="mt-2 w-full rounded-xl border border-[#DDD7C9] bg-[#FCFBF8] px-4 py-3 text-sm text-[#242824] outline-none focus:border-[#183E35] focus:ring-2 focus:ring-[#183E35]/10"></label>
                             <label class="text-xs font-semibold text-[#53645D] sm:col-span-2">Apartment, suite or landmark <span class="font-normal text-[#89928B]">(optional)</span><input name="address_line_2" value="{{ old('address_line_2', $customer->address_line_2) }}" autocomplete="address-line2" class="mt-2 w-full rounded-xl border border-[#DDD7C9] bg-[#FCFBF8] px-4 py-3 text-sm text-[#242824] outline-none focus:border-[#183E35] focus:ring-2 focus:ring-[#183E35]/10"></label>
@@ -33,8 +34,10 @@
                         <label class="text-xs font-semibold text-[#53645D]">State<select id="delivery-state" name="state" required autocomplete="address-level1" class="mt-2 w-full rounded-xl border border-[#DDD7C9] bg-[#FCFBF8] px-4 py-3 text-sm text-[#242824] outline-none focus:border-[#183E35] focus:ring-2 focus:ring-[#183E35]/10"><option value="">Select state</option>@foreach ($states as $state)<option value="{{ $state }}" @selected(old('state', $customer->state) === $state)>{{ $state }}</option>@endforeach</select></label>
                         <label class="text-xs font-semibold text-[#53645D]">Postcode <span class="font-normal text-[#89928B]">(optional)</span><input name="postal_code" value="{{ old('postal_code', $customer->postal_code) }}" autocomplete="postal-code" class="mt-2 w-full rounded-xl border border-[#DDD7C9] bg-[#FCFBF8] px-4 py-3 text-sm text-[#242824] outline-none focus:border-[#183E35] focus:ring-2 focus:ring-[#183E35]/10"></label>
                         @if ($hasProducts)
-                            <label class="text-xs font-semibold text-[#53645D]">State delivery fee<select id="delivery-zone" name="delivery_zone_id" required class="mt-2 w-full rounded-xl border border-[#DDD7C9] bg-[#FCFBF8] px-4 py-3 text-sm text-[#242824] outline-none focus:border-[#183E35] focus:ring-2 focus:ring-[#183E35]/10"><option value="" data-fee="0">Choose your state</option>@foreach ($zones as $zone)<option value="{{ $zone->id }}" data-state="{{ $zone->state }}" data-fee="{{ $zone->delivery_fee }}" @selected(old('delivery_zone_id', $selectedZone?->id) == $zone->id)>{{ $zone->state }} · ₦{{ number_format((float) $zone->delivery_fee, 2) }}</option>@endforeach</select></label>
+                            <label class="text-xs font-semibold text-[#53645D]">Delivery method<select id="delivery-method" name="delivery_method" required class="mt-2 w-full rounded-xl border border-[#DDD7C9] bg-[#FCFBF8] px-4 py-3 text-sm">@foreach($deliveryMethods as $method)<option value="{{ $method }}" @selected(old('delivery_method', 'seller') === $method)>{{ ['seller'=>'Seller-managed delivery','pickup'=>'Customer pickup','shipbubble'=>'Shipbubble courier'][$method] ?? $method }}</option>@endforeach</select></label>
+                            <label id="delivery-zone-wrap" class="text-xs font-semibold text-[#53645D]">State delivery fee<select id="delivery-zone" name="delivery_zone_id" class="mt-2 w-full rounded-xl border border-[#DDD7C9] bg-[#FCFBF8] px-4 py-3 text-sm text-[#242824] outline-none focus:border-[#183E35] focus:ring-2 focus:ring-[#183E35]/10"><option value="" data-fee="0">Choose your state</option>@foreach ($zones as $zone)<option value="{{ $zone->id }}" data-state="{{ $zone->state }}" data-fee="{{ $zone->delivery_fee }}" @selected(old('delivery_zone_id', $selectedZone?->id) == $zone->id)>{{ $zone->state }} · ₦{{ number_format((float) $zone->delivery_fee, 2) }}</option>@endforeach</select></label>
                             <p id="delivery-zone-message" class="self-end rounded-xl px-3 py-2 text-xs leading-5 text-[#89928B]">Delivery fees are state-based; the city above is kept for the courier address.</p>
+                            <div id="courier-quote-box" class="hidden rounded-2xl border border-[#E7E0D2] bg-[#F7F5EF] p-4 sm:col-span-2"><button id="get-courier-quotes" type="button" class="rounded-full border border-[#D9B879] bg-white px-4 py-2.5 text-sm font-semibold">Get live courier options</button><p id="courier-quote-message" class="mt-2 text-xs text-[#73776F]" role="status"></p><div id="courier-options" class="mt-3 grid gap-3"></div></div>
                         @endif
                     </div>
                 </div>
@@ -63,6 +66,7 @@
         (() => {
             const zone = document.getElementById('delivery-zone');
             const state = document.getElementById('delivery-state');
+            const method = document.getElementById('delivery-method');
             const dateInput = document.getElementById('requested-delivery-date');
             const sellerCount = {{ $items->filter(fn ($item) => $item['listing']->type === \App\MarketplaceListingType::Product)->pluck('listing.seller_profile_id')->unique()->count() }};
             const fixedSurcharges = {{ max(0, $quote['shipping'] - $quote['base_shipping'] - $quote['rush_delivery_fee']) }};
@@ -70,7 +74,18 @@
             const serviceFee = {{ $quote['service_fee'] }};
             const rushRate = {{ $quote['rush_delivery_rate'] }};
             const canRush = {{ $hasProducts && ! $hasServices ? 'true' : 'false' }};
+            const quoteUrl = @json($logisticsQuoteUrl);
             const format = (value) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' }).format(value);
+            const updateCourierTotal = () => {
+                const selectedShipping = [...document.querySelectorAll('#courier-options select')].reduce((sum, select) => sum + Number(select.selectedOptions[0]?.dataset.amount || 0), 0);
+                const selectedDay = dateInput?.value ? new Date(`${dateInput.value}T23:59:59`) : null;
+                const rush = canRush && selectedShipping > 0 && selectedDay && selectedDay < new Date(Date.now() + 72 * 60 * 60 * 1000)
+                    ? Math.round(selectedShipping * rushRate) / 100 : 0;
+                document.getElementById('checkout-delivery-base').textContent = format(selectedShipping);
+                document.getElementById('checkout-rush-fee').textContent = format(rush);
+                document.getElementById('checkout-rush-row').classList.toggle('hidden', rush <= 0);
+                document.getElementById('checkout-total').textContent = format(subtotal + selectedShipping + rush + serviceFee);
+            };
             const updateDeliveryAmount = () => {
                 const perSellerFee = Number(zone?.selectedOptions[0]?.dataset.fee || 0);
                 const base = perSellerFee * sellerCount + fixedSurcharges;
@@ -107,10 +122,43 @@
                 message.classList.toggle('text-[#89928B]', !deliveryUnavailable);
                 updateDeliveryAmount();
             };
+            const setMethod = () => {
+                const courier = method?.value === 'shipbubble';
+                const pickup = method?.value === 'pickup';
+                document.getElementById('delivery-zone-wrap')?.classList.toggle('hidden', courier || pickup);
+                document.getElementById('courier-quote-box')?.classList.toggle('hidden', !courier);
+                if (zone) zone.required = !courier && !pickup;
+                if (courier || pickup) {
+                    document.getElementById('checkout-delivery-base').textContent = format(0);
+                    document.getElementById('checkout-rush-row').classList.add('hidden');
+                    if (pickup) document.getElementById('checkout-total').textContent = format(subtotal + serviceFee);
+                    if (courier) updateCourierTotal();
+                } else updateDeliveryAmount();
+            };
+            const quoteButton = document.getElementById('get-courier-quotes');
+            quoteButton?.addEventListener('click', async () => {
+                const message = document.getElementById('courier-quote-message');
+                const options = document.getElementById('courier-options');
+                const form = quoteButton.closest('form');
+                const value = (name) => form.querySelector(`[name="${name}"]`)?.value ?? '';
+                message.textContent = 'Checking Shipbubble courier rates…'; options.replaceChildren();
+                quoteButton.disabled = true;
+                try {
+                    const response = await fetch(quoteUrl, {method:'POST', headers:{'Accept':'application/json','Content-Type':'application/json','X-CSRF-TOKEN':form.querySelector('[name="_token"]').value}, body:JSON.stringify({recipient_name:value('recipient_name'),recipient_phone:value('recipient_phone'),recipient_email:value('recipient_email'),address:value('address_line_1') + (value('address_line_2') ? ', '+value('address_line_2') : ''),city:value('city'),state:value('state'),postal_code:value('postal_code'),requested_delivery_date:value('requested_delivery_date')})});
+                    const data = await response.json(); if (!response.ok) throw new Error(data.message || Object.values(data.errors || {}).flat()[0] || 'Could not retrieve courier options.');
+                    let total = 0; let count = 0;
+                    data.groups.forEach((group) => { const section = document.createElement('fieldset'); section.className='rounded-xl border border-[#E7E0D2] bg-white p-3'; const legend=document.createElement('legend'); legend.textContent=group.seller; legend.className='px-1 text-sm font-semibold'; section.append(legend); if(group.error){const p=document.createElement('p');p.className='text-xs text-[#A34434]';p.textContent=group.error;section.append(p);} else {const select=document.createElement('select');select.name='logistics_quote_ids[]';select.required=true;select.className='w-full rounded-xl border border-[#DDD7C9] p-3 text-sm';group.options.forEach((choice,index)=>{const opt=document.createElement('option');opt.value=choice.id;opt.textContent=`${choice.courier} · ${format(choice.amount)}${choice.eta ? ' · '+choice.eta : ''}`;opt.dataset.amount=choice.amount;select.append(opt);if(index===0)total+=Number(choice.amount);});select.addEventListener('change',updateCourierTotal);section.append(select);total+=0;count++;}options.append(section);});
+                    message.textContent = count ? `Quotes expire in ${data.expires_in_minutes} minutes. Delivery is charged once per seller shipment.` : 'No eligible courier options are available. Choose seller delivery or pickup.';
+                    if(count) updateCourierTotal();
+                } catch(error) { message.textContent=error.message; }
+                finally { quoteButton.disabled=false; }
+            });
             zone?.addEventListener('change', updateDeliveryAmount);
-            dateInput?.addEventListener('change', updateDeliveryAmount);
+            method?.addEventListener('change', setMethod);
+            dateInput?.addEventListener('change', () => method?.value === 'shipbubble' ? updateCourierTotal() : updateDeliveryAmount());
             state?.addEventListener('change', filterZonesForState);
             if (zone && state) filterZonesForState(); else updateDeliveryAmount();
+            setMethod();
         })();
     </script>
 </body>

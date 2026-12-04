@@ -114,6 +114,17 @@ class SellerApplicationController extends Controller
                         'file_path' => $path,
                     ]);
                 }
+
+                $defaultPickup = $sellerProfile->pickupAddresses()->where('is_default', true)->first();
+                if (! $defaultPickup && trim((string) $sellerProfile->business_address) !== '') {
+                    $sellerProfile->pickupAddresses()->create([
+                        'label' => 'Business address', 'contact_name' => $request->user()->name,
+                        'business_name' => $sellerProfile->business_name, 'phone' => $sellerProfile->business_phone,
+                        'email' => $request->user()->email, 'street_address' => $sellerProfile->business_address,
+                        'city' => $sellerProfile->business_city, 'state' => $sellerProfile->business_state,
+                        'country' => 'Nigeria', 'is_default' => true,
+                    ]);
+                }
             });
         } catch (Throwable $exception) {
             Storage::disk($uploadDisk)->delete($storedPaths);

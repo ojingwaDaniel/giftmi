@@ -19,7 +19,7 @@ class DashboardController extends Controller
         $sellerProfile = $user->sellerProfile;
         $cartItems = $user->customerCart?->items()->with('listing.sellerProfile')->get() ?? collect();
         $wishlistItems = $user->customerWishlist?->items()->with('listing.sellerProfile')->get() ?? collect();
-        $orders = $user->orders()->with(['items.review', 'items.sellerOrder', 'sellerOrders.sellerProfile', 'sellerOrders.items'])->latest('placed_at')->limit(10)->get();
+        $orders = $user->orders()->with(['items.review', 'items.sellerOrder', 'sellerOrders.sellerProfile', 'sellerOrders.items', 'sellerOrders.logisticsShipment'])->latest('placed_at')->limit(10)->get();
         $supportTickets = $user->supportTickets()->with('order:id,order_number')->latest()->limit(10)->get();
         $followedSellers = $user->followedSellers()
             ->with('businessCategory')
@@ -106,6 +106,9 @@ class DashboardController extends Controller
                         'seller' => $sellerOrder->sellerProfile?->business_name ?? 'Seller',
                         'status' => str($sellerOrder->status)->replace('_', ' ')->headline()->toString(),
                         'rawStatus' => $sellerOrder->status,
+                        'deliveryMethod' => $sellerOrder->delivery_method,
+                        'courierStatus' => $sellerOrder->logisticsShipment ? str($sellerOrder->logisticsShipment->status)->replace('_', ' ')->headline()->toString() : null,
+                        'trackingUrl' => $sellerOrder->logisticsShipment?->tracking_url,
                         'confirmed' => $sellerOrder->customer_confirmed_at !== null,
                         'confirmUrl' => route('customer.orders.confirm-delivery', $sellerOrder),
                         'reportUrl' => $order->payment_status === 'paid'

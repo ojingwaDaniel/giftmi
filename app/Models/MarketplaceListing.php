@@ -19,7 +19,9 @@ use Illuminate\Support\Collection;
     'seller_profile_id', 'type', 'title', 'description', 'category', 'price', 'currency',
     'image_path', 'sku', 'stock_quantity', 'duration_minutes', 'service_location',
     'availability_notes', 'status', 'submitted_at', 'reviewed_by', 'reviewed_at', 'review_notes',
-    'image_gallery', 'previous_submission',
+    'image_gallery', 'previous_submission', 'weight_kg', 'package_length_cm', 'package_width_cm',
+    'package_height_cm', 'is_fragile', 'is_perishable', 'shipping_category_id', 'preparation_minutes',
+    'eligible_delivery_methods',
 ])]
 class MarketplaceListing extends Model
 {
@@ -36,6 +38,13 @@ class MarketplaceListing extends Model
             'reviewed_at' => 'datetime',
             'image_gallery' => 'array',
             'previous_submission' => 'array',
+            'weight_kg' => 'decimal:3',
+            'package_length_cm' => 'decimal:2',
+            'package_width_cm' => 'decimal:2',
+            'package_height_cm' => 'decimal:2',
+            'is_fragile' => 'boolean',
+            'is_perishable' => 'boolean',
+            'eligible_delivery_methods' => 'array',
         ];
     }
 

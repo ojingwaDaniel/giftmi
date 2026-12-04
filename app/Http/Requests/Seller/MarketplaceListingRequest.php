@@ -76,6 +76,16 @@ class MarketplaceListingRequest extends FormRequest
             'duration_minutes' => ['exclude_unless:type,service', 'required', 'integer', 'min:1', 'max:1440'],
             'service_location' => ['exclude_unless:type,service', 'required', 'string', 'max:150'],
             'availability_notes' => ['exclude_unless:type,service', 'nullable', 'string', 'max:2000'],
+            'weight_kg' => ['exclude_unless:type,product', 'nullable', 'numeric', 'gt:0', 'max:1000'],
+            'package_length_cm' => ['exclude_unless:type,product', 'nullable', 'numeric', 'gt:0', 'max:10000'],
+            'package_width_cm' => ['exclude_unless:type,product', 'nullable', 'numeric', 'gt:0', 'max:10000'],
+            'package_height_cm' => ['exclude_unless:type,product', 'nullable', 'numeric', 'gt:0', 'max:10000'],
+            'is_fragile' => ['exclude_unless:type,product', 'sometimes', 'boolean'],
+            'is_perishable' => ['exclude_unless:type,product', 'sometimes', 'boolean'],
+            'shipping_category_id' => ['exclude_unless:type,product', 'nullable', 'integer', 'min:1'],
+            'preparation_minutes' => ['exclude_unless:type,product', 'nullable', 'integer', 'min:0', 'max:10080'],
+            'eligible_delivery_methods' => ['exclude_unless:type,product', 'nullable', 'array', 'max:3'],
+            'eligible_delivery_methods.*' => ['string', Rule::in(['shipbubble', 'seller', 'pickup'])],
             'submit_for_review' => ['sometimes', 'boolean'],
         ];
     }

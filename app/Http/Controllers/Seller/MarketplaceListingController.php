@@ -13,6 +13,7 @@ use App\Services\ListingSubmissionSnapshot;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
@@ -67,6 +68,7 @@ class MarketplaceListingController extends Controller
                 'customerOrdersUrl' => route('customer.dashboard').'#orders',
                 'listingIndexUrl' => route('seller.listings.index'),
                 'ordersUrl' => route('seller.orders.index'),
+                'pickupAddressesUrl' => route('seller.pickup-addresses.index'),
                 'payoutUrl' => route('seller.payouts.index'),
                 'applicationUrl' => route('seller.application.create'),
                 'isSellerApproved' => true,
@@ -110,6 +112,7 @@ class MarketplaceListingController extends Controller
                 'listingIndexUrl' => route('seller.listings.index'),
                 'applicationUrl' => route('seller.application.create'),
                 'ordersUrl' => route('seller.orders.index'),
+                'pickupAddressesUrl' => route('seller.pickup-addresses.index'),
                 'payoutUrl' => route('seller.payouts.index'),
                 'homeUrl' => route('home'),
                 'logoutUrl' => route('logout'),
@@ -128,7 +131,7 @@ class MarketplaceListingController extends Controller
     public function importTemplate(): StreamedResponse
     {
         Gate::authorize('create', MarketplaceListing::class);
-        $columns = ['type', 'title', 'description', 'category', 'price', 'sku', 'stock_quantity', 'duration_minutes', 'service_location', 'availability_notes'];
+        $columns = ['type', 'title', 'description', 'category', 'price', 'sku', 'stock_quantity', 'duration_minutes', 'service_location', 'availability_notes', 'weight_kg', 'package_length_cm', 'package_width_cm', 'package_height_cm', 'shipping_category_id', 'preparation_minutes', 'eligible_delivery_methods', 'is_fragile', 'is_perishable'];
 
         return response()->streamDownload(function () use ($columns): void {
             $output = fopen('php://output', 'wb');
@@ -157,7 +160,8 @@ class MarketplaceListingController extends Controller
             $headers[0] = preg_replace('/^\xEF\xBB\xBF/', '', $headers[0]);
         }
 
-        if ($headers !== $requiredColumns) {
+        $shippingColumns = ['weight_kg', 'package_length_cm', 'package_width_cm', 'package_height_cm', 'shipping_category_id', 'preparation_minutes', 'eligible_delivery_methods', 'is_fragile', 'is_perishable'];
+        if ($headers !== $requiredColumns && $headers !== [...$requiredColumns, ...$shippingColumns]) {
             fclose($handle);
 
             return back()->withErrors(['file' => 'Use the downloaded template with its original column names and order.']);
@@ -231,6 +235,15 @@ class MarketplaceListingController extends Controller
                 'duration_minutes' => ['required_if:type,service', 'nullable', 'integer', 'min:1', 'max:1440'],
                 'service_location' => ['required_if:type,service', 'nullable', 'string', 'max:150'],
                 'availability_notes' => ['nullable', 'string', 'max:2000'],
+                'weight_kg' => ['nullable', 'numeric', 'gt:0', 'max:1000'],
+                'package_length_cm' => ['nullable', 'numeric', 'gt:0', 'max:10000'],
+                'package_width_cm' => ['nullable', 'numeric', 'gt:0', 'max:10000'],
+                'package_height_cm' => ['nullable', 'numeric', 'gt:0', 'max:10000'],
+                'shipping_category_id' => ['nullable', 'integer', 'min:1'],
+                'preparation_minutes' => ['nullable', 'integer', 'min:0', 'max:10080'],
+                'eligible_delivery_methods' => ['nullable', 'string', 'max:100'],
+                'is_fragile' => ['nullable', Rule::in(['0', '1', 'yes', 'no', 'true', 'false'])],
+                'is_perishable' => ['nullable', Rule::in(['0', '1', 'yes', 'no', 'true', 'false'])],
             ]);
 
             if ($validator->fails()) {
@@ -251,7 +264,12 @@ class MarketplaceListingController extends Controller
                 $seenSkus[] = mb_strtolower($sku);
             }
 
-            $rows[] = $validator->validated();
+            $validatedRow = $validator->validated();
+            $validatedRow['eligible_delivery_methods'] = collect(explode('|', (string) ($validatedRow['eligible_delivery_methods'] ?? 'seller')))->map(fn ($method) => trim($method))->filter()->unique()->values()->all();
+            foreach (['is_fragile', 'is_perishable'] as $flag) {
+                $validatedRow[$flag] = in_array(Str::lower((string) ($validatedRow[$flag] ?? '0')), ['1', 'yes', 'true'], true);
+            }
+            $rows[] = $validatedRow;
         }
         fclose($handle);
 
@@ -277,6 +295,15 @@ class MarketplaceListingController extends Controller
                     'duration_minutes' => $isProduct ? null : $row['duration_minutes'],
                     'service_location' => $isProduct ? null : $row['service_location'],
                     'availability_notes' => $isProduct ? null : ($row['availability_notes'] ?: null),
+                    'weight_kg' => $isProduct ? ($row['weight_kg'] ?? null) : null,
+                    'package_length_cm' => $isProduct ? ($row['package_length_cm'] ?? null) : null,
+                    'package_width_cm' => $isProduct ? ($row['package_width_cm'] ?? null) : null,
+                    'package_height_cm' => $isProduct ? ($row['package_height_cm'] ?? null) : null,
+                    'shipping_category_id' => $isProduct ? ($row['shipping_category_id'] ?? null) : null,
+                    'preparation_minutes' => $isProduct ? ($row['preparation_minutes'] ?? null) : null,
+                    'eligible_delivery_methods' => $isProduct ? ($row['eligible_delivery_methods'] ?? ['seller']) : null,
+                    'is_fragile' => $isProduct && ($row['is_fragile'] ?? false),
+                    'is_perishable' => $isProduct && ($row['is_perishable'] ?? false),
                     'status' => MarketplaceListingStatus::PendingReview,
                     'submitted_at' => now(),
                 ]);
@@ -381,6 +408,11 @@ class MarketplaceListingController extends Controller
 
     private function formView(?MarketplaceListing $listing = null): View
     {
+        $shippingCategories = [];
+        if (config('logistics.enabled') && config('logistics.shipbubble.api_key')) {
+            try { $shippingCategories = Cache::remember('shipbubble.package-categories', now()->addDay(), fn () => app(\App\Contracts\LogisticsProvider::class)->packageCategories()); }
+            catch (\Throwable $exception) { report($exception); }
+        }
         $selectedType = old('type', $listing?->type->value ?? 'product');
         $values = [
             'type' => $selectedType,
@@ -393,6 +425,15 @@ class MarketplaceListingController extends Controller
             'duration_minutes' => old('duration_minutes', $listing?->duration_minutes ?? 60),
             'service_location' => old('service_location', $listing?->service_location ?? ''),
             'availability_notes' => old('availability_notes', $listing?->availability_notes ?? ''),
+            'weight_kg' => old('weight_kg', $listing?->weight_kg ?? ''),
+            'package_length_cm' => old('package_length_cm', $listing?->package_length_cm ?? ''),
+            'package_width_cm' => old('package_width_cm', $listing?->package_width_cm ?? ''),
+            'package_height_cm' => old('package_height_cm', $listing?->package_height_cm ?? ''),
+            'is_fragile' => (bool) old('is_fragile', $listing?->is_fragile ?? false),
+            'is_perishable' => (bool) old('is_perishable', $listing?->is_perishable ?? false),
+            'shipping_category_id' => old('shipping_category_id', $listing?->shipping_category_id ?? ''),
+            'preparation_minutes' => old('preparation_minutes', $listing?->preparation_minutes ?? 0),
+            'eligible_delivery_methods' => old('eligible_delivery_methods', $listing?->eligible_delivery_methods ?? ['seller']),
         ];
 
         return view('seller.listings.index', [
@@ -409,6 +450,7 @@ class MarketplaceListingController extends Controller
                     'imageUrls' => $listing->imageUrls(),
                 ] : null,
                 'values' => $values,
+                'shippingCategories' => $shippingCategories,
                 'categories' => MarketplaceCategory::query()
                     ->where('is_active', true)
                     ->whereIn('category_type', ['product', 'service', 'both'])
@@ -457,6 +499,8 @@ class MarketplaceListingController extends Controller
         $attributes = $request->safe()->only([
             'type', 'title', 'description', 'category', 'price', 'sku',
             'stock_quantity', 'duration_minutes', 'service_location', 'availability_notes',
+            'weight_kg', 'package_length_cm', 'package_width_cm', 'package_height_cm', 'is_fragile',
+            'is_perishable', 'shipping_category_id', 'preparation_minutes', 'eligible_delivery_methods',
         ]);
         $isProduct = $request->validated('type') === 'product';
 
@@ -467,6 +511,15 @@ class MarketplaceListingController extends Controller
             'duration_minutes' => $isProduct ? null : ($attributes['duration_minutes'] ?? null),
             'service_location' => $isProduct ? null : ($attributes['service_location'] ?? null),
             'availability_notes' => $isProduct ? null : ($attributes['availability_notes'] ?? null),
+            'weight_kg' => $isProduct ? ($attributes['weight_kg'] ?? null) : null,
+            'package_length_cm' => $isProduct ? ($attributes['package_length_cm'] ?? null) : null,
+            'package_width_cm' => $isProduct ? ($attributes['package_width_cm'] ?? null) : null,
+            'package_height_cm' => $isProduct ? ($attributes['package_height_cm'] ?? null) : null,
+            'is_fragile' => $isProduct && ($attributes['is_fragile'] ?? false),
+            'is_perishable' => $isProduct && ($attributes['is_perishable'] ?? false),
+            'shipping_category_id' => $isProduct ? ($attributes['shipping_category_id'] ?? null) : null,
+            'preparation_minutes' => $isProduct ? ($attributes['preparation_minutes'] ?? 0) : null,
+            'eligible_delivery_methods' => $isProduct ? ($attributes['eligible_delivery_methods'] ?? ['seller']) : null,
         ];
     }
 

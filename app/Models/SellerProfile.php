@@ -62,6 +62,11 @@ class SellerProfile extends Model
         return $this->hasMany(MarketplaceListing::class);
     }
 
+    public function pickupAddresses(): HasMany
+    {
+        return $this->hasMany(SellerPickupAddress::class);
+    }
+
     public function sellerOrders(): HasMany
     {
         return $this->hasMany(SellerOrder::class);

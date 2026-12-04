@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['order_id', 'seller_profile_id', 'item_subtotal', 'commission_amount', 'delivery_amount', 'seller_amount', 'status', 'delivery_due_at', 'delivered_at', 'customer_confirmed_at', 'payout_status', 'payout_eligible_at', 'payout_reference', 'payout_request_id'])]
+#[Fillable(['order_id', 'seller_profile_id', 'item_subtotal', 'commission_amount', 'delivery_amount', 'seller_amount', 'status', 'delivery_due_at', 'delivered_at', 'customer_confirmed_at', 'payout_status', 'payout_eligible_at', 'payout_reference', 'payout_request_id', 'delivery_method', 'seller_ready_at'])]
 class SellerOrder extends Model
 {
     protected function casts(): array
@@ -22,6 +22,7 @@ class SellerOrder extends Model
             'customer_confirmed_at' => 'datetime',
             'seller_viewed_at' => 'datetime',
             'payout_eligible_at' => 'datetime',
+            'seller_ready_at' => 'datetime',
         ];
     }
 
@@ -43,5 +44,10 @@ class SellerOrder extends Model
     public function payoutRequest(): BelongsTo
     {
         return $this->belongsTo(SellerPayoutRequest::class);
+    }
+
+    public function logisticsShipment(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(LogisticsShipment::class);
     }
 }

@@ -109,6 +109,9 @@ class OrderReceiptController extends Controller
             ->with('sellerProfile.user', 'order')
             ->findOrFail($sellerOrder->id);
         abort_unless($sellerOrder->status === 'delivered', 409, 'The seller must mark this delivery complete first.');
+        if ($sellerOrder->delivery_method === 'shipbubble') {
+            abort_unless($sellerOrder->logisticsShipment()->whereNotNull('courier_delivered_at')->exists(), 409, 'The courier has not confirmed delivery yet.');
+        }
         abort_if($sellerOrder->customer_confirmed_at, 409, 'This delivery is already confirmed.');
 
         DB::transaction(function () use ($sellerOrder): void {

@@ -143,6 +143,16 @@ function statusLabel(status) {
                         </div>
                     </div>
 
+                    <section v-if="!isService" class="grid gap-4 rounded-2xl bg-[#F7F5EF] p-5 sm:grid-cols-2">
+                        <div class="sm:col-span-2"><h3 class="font-semibold text-[#183E35]">Delivery details</h3><p class="mt-1 text-xs leading-5 text-[#73776F]">Add package measurements to offer Shipbubble courier rates. <a :href="page.pickupAddressesUrl" class="font-semibold underline">Manage pickup addresses</a></p></div>
+                        <label class="text-sm">Weight (kg)<input v-model="form.weight_kg" name="weight_kg" type="number" min="0.001" step="0.001" class="mt-1 w-full rounded-xl border border-[#DDD7C9] p-3"></label>
+                        <label class="text-sm">Shipping category<select v-model="form.shipping_category_id" name="shipping_category_id" class="mt-1 w-full rounded-xl border border-[#DDD7C9] p-3"><option value="">Select package category</option><option v-for="category in page.shippingCategories || []" :key="category.id" :value="category.id">{{ category.name }}</option><option v-if="form.shipping_category_id && !(page.shippingCategories || []).some((category) => String(category.id) === String(form.shipping_category_id))" :value="form.shipping_category_id">Previously selected category</option></select></label>
+                        <label v-for="dimension in [['package_length_cm','Length (cm)'],['package_width_cm','Width (cm)'],['package_height_cm','Height (cm)']]" :key="dimension[0]" class="text-sm">{{ dimension[1] }}<input v-model="form[dimension[0]]" :name="dimension[0]" type="number" min="0.1" step="0.1" class="mt-1 w-full rounded-xl border border-[#DDD7C9] p-3"></label>
+                        <label class="text-sm">Preparation time (minutes)<input v-model="form.preparation_minutes" name="preparation_minutes" type="number" min="0" class="mt-1 w-full rounded-xl border border-[#DDD7C9] p-3"></label>
+                        <div class="flex flex-wrap gap-5 text-sm sm:col-span-2"><label class="flex items-center gap-2"><input v-model="form.eligible_delivery_methods" type="checkbox" name="eligible_delivery_methods[]" value="shipbubble"> Shipbubble courier</label><label class="flex items-center gap-2"><input v-model="form.eligible_delivery_methods" type="checkbox" name="eligible_delivery_methods[]" value="seller"> Seller delivery</label><label class="flex items-center gap-2"><input v-model="form.eligible_delivery_methods" type="checkbox" name="eligible_delivery_methods[]" value="pickup"> Customer pickup</label><label class="flex items-center gap-2"><input v-model="form.is_fragile" type="checkbox" name="is_fragile" value="1"> Fragile</label><label class="flex items-center gap-2"><input v-model="form.is_perishable" type="checkbox" name="is_perishable" value="1"> Perishable</label></div>
+                        <p v-if="errorFor('weight_kg') || errorFor('package_length_cm')" class="text-xs text-[#A33C32] sm:col-span-2">{{ errorFor('weight_kg') || errorFor('package_length_cm') }}</p>
+                    </section>
+
                     <div v-else class="grid gap-5 sm:grid-cols-2">
                         <div>
                             <label for="duration_minutes" class="mb-2 block text-sm font-semibold text-[#343A34]">Duration (minutes)</label>
