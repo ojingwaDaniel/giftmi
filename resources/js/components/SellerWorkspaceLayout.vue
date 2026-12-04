@@ -12,6 +12,7 @@ const navigation = computed(() => [
     ...(props.page.isSellerApproved ? [{ label: 'Orders', key: 'orders', href: props.page.ordersUrl, mark: '▤', badge: props.page.newOrdersCount ? `${props.page.newOrdersCount} new ${props.page.newOrdersCount === 1 ? 'order' : 'orders'}` : null }] : []),
     { label: 'My purchases', key: 'purchases', href: props.page.customerOrdersUrl || '/customer/dashboard#orders', mark: '↙' },
     ...(props.page.isSellerApproved ? [{ label: 'Payouts', key: 'payouts', href: props.page.payoutUrl, mark: '₦' }] : []),
+    ...(props.page.isSellerApproved ? [{ label: 'Profile settings', key: 'profile', href: props.page.profileSettingsUrl, mark: '⚙' }] : []),
     { label: 'Seller application', key: 'application', href: props.page.applicationUrl, mark: '◎' },
 ]);
 </script>

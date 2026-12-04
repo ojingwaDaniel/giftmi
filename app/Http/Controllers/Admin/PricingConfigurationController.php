@@ -17,6 +17,7 @@ class PricingConfigurationController extends Controller
     public function index(Request $request): View
     {
         $this->authorizeManagement($request);
+
         return view('admin.pricing.index', [
             'settings' => MarketplacePricingSetting::query()->pluck('value', 'key'),
             'zones' => DeliveryZone::query()
@@ -36,12 +37,14 @@ class PricingConfigurationController extends Controller
             'service_commission_rate' => ['required', 'numeric', 'min:0', 'max:50'],
             'customer_service_fee_rate' => ['required', 'numeric', 'min:0', 'max:10'],
             'delivery_platform_margin_rate' => ['required', 'numeric', 'min:0', 'max:50'],
+            'rush_delivery_surcharge_rate' => ['required', 'numeric', 'min:0', 'max:100'],
         ]);
         DB::transaction(function () use ($validated): void {
             foreach ($validated as $key => $value) {
                 MarketplacePricingSetting::query()->updateOrCreate(['key' => $key], ['value' => $value]);
             }
         });
+
         return back()->with('status', 'Marketplace fees updated. New orders will use these rates.');
     }
 
@@ -59,6 +62,7 @@ class PricingConfigurationController extends Controller
             if ($zone) {
                 DeliveryZone::query()->where('state', $data['state'])->where('id', '!=', $zone->id)->update(['is_active' => false]);
                 $zone->update(['city' => null, 'delivery_fee' => $data['delivery_fee'], 'is_active' => true]);
+
                 return;
             }
 
@@ -70,6 +74,7 @@ class PricingConfigurationController extends Controller
                 'is_active' => true,
             ]);
         });
+
         return back()->with('status', 'State delivery fee saved.');
     }
 
@@ -83,6 +88,7 @@ class PricingConfigurationController extends Controller
                 $deliveryZone->update(['is_active' => true]);
             }
         });
+
         return back()->with('status', $activate ? 'State delivery fee activated.' : 'State delivery fee paused.');
     }
 
@@ -94,6 +100,7 @@ class PricingConfigurationController extends Controller
             'delivery_surcharge' => ['required', 'numeric', 'min:0', 'max:1000000'],
         ]);
         $marketplaceCategory->update($data);
+
         return back()->with('status', 'Category pricing updated.');
     }
 

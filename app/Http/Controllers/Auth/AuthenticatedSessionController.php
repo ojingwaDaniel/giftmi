@@ -31,7 +31,7 @@ class AuthenticatedSessionController extends Controller
         }
 
         if ($user->hasRole('seller') || $user->sellerProfile()->exists()) {
-            return redirect()->route('seller.dashboard');
+            return redirect()->intended(route('seller.dashboard'));
         }
 
         return $user->hasRole('customer')

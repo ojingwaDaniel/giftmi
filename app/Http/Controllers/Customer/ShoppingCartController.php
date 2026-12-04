@@ -22,7 +22,9 @@ class ShoppingCartController extends Controller
             $cartItems = $user->customerCart?->items()
                 ->with(['listing.sellerProfile', 'listing.categoryRecord'])
                 ->get() ?? collect();
+            $ownSellerProfileId = (int) ($user->sellerProfile?->id ?? 0);
             $items = $cartItems->map(fn (CustomerCartItem $item): ?array => $item->listing
+                    && (! $ownSellerProfileId || (int) $item->listing->seller_profile_id !== $ownSellerProfileId)
                     ? $this->itemData($item->listing, $item->quantity)
                     : null)
                 ->filter()
@@ -55,7 +57,7 @@ class ShoppingCartController extends Controller
                 'homeUrl' => route('home'),
                 'checkoutUrl' => route('checkout'),
                 'csrfToken' => csrf_token(),
-                'statusMessage' => session('status'),
+                'statusMessage' => session('cart_notice') ?? session('status'),
             ],
         ]);
     }

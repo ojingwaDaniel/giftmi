@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 
 class OrderReceiptController extends Controller
 {
@@ -27,7 +28,7 @@ class OrderReceiptController extends Controller
         ]);
     }
 
-    public function download(Request $request, Order $order): \Symfony\Component\HttpFoundation\Response
+    public function download(Request $request, Order $order): Response
     {
         $order = $request->user()->orders()->with('items')->findOrFail($order->id);
         abort_unless($order->payment_status === 'paid', 404);
@@ -36,7 +37,9 @@ class OrderReceiptController extends Controller
         $text = static fn (float $x, float $y, string $value, int $size = 10, string $color = '0.14 0.16 0.14'): string => "BT /F1 {$size} Tf {$color} rg {$x} {$y} Td (".$escape($value).") Tj ET\n";
         $line = static fn (float $y): string => "0.89 0.87 0.82 RG 0.7 w 50 {$y} m 545 {$y} l S\n";
         $itemPages = $order->items->chunk(17);
-        if ($itemPages->isEmpty()) { $itemPages = collect([collect()]); }
+        if ($itemPages->isEmpty()) {
+            $itemPages = collect([collect()]);
+        }
         $pageStreams = [];
         foreach ($itemPages as $pageIndex => $items) {
             $stream = "0.09 0.24 0.21 rg 0 738 595 104 re f\n";
@@ -47,6 +50,9 @@ class OrderReceiptController extends Controller
             $stream .= $text(50, 713, 'BILLED TO', 8, '0.50 0.54 0.50');
             $stream .= $text(50, 696, $request->user()->name, 11, '0.09 0.24 0.21');
             $stream .= $text(50, 680, $request->user()->email, 9, '0.40 0.43 0.40');
+            if ($order->requested_delivery_date) {
+                $stream .= $text(50, 663, 'REQUESTED ARRIVAL BY  '.$order->requested_delivery_date->format('M j, Y'), 9, '0.40 0.43 0.40');
+            }
             $stream .= $text(50, 646, 'ITEM', 8, '0.50 0.54 0.50').$text(400, 646, 'QTY', 8, '0.50 0.54 0.50').$text(455, 646, 'AMOUNT (NGN)', 8, '0.50 0.54 0.50').$line(635);
             $y = 612;
             foreach ($items as $item) {
@@ -58,9 +64,14 @@ class OrderReceiptController extends Controller
             if ($pageIndex === $itemPages->count() - 1) {
                 $y = min($y - 12, 170);
                 $stream .= $text(330, $y, 'Items subtotal', 9, '0.40 0.43 0.40').$text(455, $y, number_format((float) $order->subtotal, 2), 9);
-                $stream .= $text(330, $y - 20, 'Delivery', 9, '0.40 0.43 0.40').$text(455, $y - 20, number_format((float) $order->shipping_total, 2), 9);
-                $stream .= $text(330, $y - 40, 'Customer service', 9, '0.40 0.43 0.40').$text(455, $y - 40, number_format((float) $order->service_fee, 2), 9);
-                $stream .= $line($y - 52).$text(330, $y - 74, 'TOTAL PAID', 12, '0.09 0.24 0.21').$text(455, $y - 74, number_format((float) $order->total, 2), 12, '0.09 0.24 0.21');
+                $stream .= $text(330, $y - 20, 'Delivery', 9, '0.40 0.43 0.40').$text(455, $y - 20, number_format((float) $order->shipping_total - (float) $order->rush_delivery_fee, 2), 9);
+                $summaryY = $y - 40;
+                if ((float) $order->rush_delivery_fee > 0) {
+                    $stream .= $text(330, $summaryY, 'Priority delivery', 9, '0.40 0.43 0.40').$text(455, $summaryY, number_format((float) $order->rush_delivery_fee, 2), 9);
+                    $summaryY -= 20;
+                }
+                $stream .= $text(330, $summaryY, 'Customer service', 9, '0.40 0.43 0.40').$text(455, $summaryY, number_format((float) $order->service_fee, 2), 9);
+                $stream .= $line($summaryY - 12).$text(330, $summaryY - 34, 'TOTAL PAID', 12, '0.09 0.24 0.21').$text(455, $summaryY - 34, number_format((float) $order->total, 2), 12, '0.09 0.24 0.21');
                 $stream .= $text(50, 55, 'Thank you for choosing Giftmi. Make every moment giftable.', 9, '0.40 0.43 0.40');
             } else {
                 $stream .= $text(50, 55, 'Continued on the next page', 9, '0.40 0.43 0.40');
@@ -82,7 +93,7 @@ class OrderReceiptController extends Controller
             $pdf .= ($index + 1)." 0 obj\n{$object}\nendobj\n";
         }
         $xref = strlen($pdf);
-        $pdf .= 'xref' . "\n0 ".(count($objects) + 1)."\n0000000000 65535 f \n";
+        $pdf .= 'xref'."\n0 ".(count($objects) + 1)."\n0000000000 65535 f \n";
         foreach (array_slice($offsets, 1) as $offset) {
             $pdf .= sprintf('%010d 00000 n ', $offset)."\n";
         }

@@ -84,12 +84,14 @@ class DashboardController extends Controller
                 'orders' => $orders->map(fn ($order): array => [
                     'databaseId' => $order->id,
                     'id' => $order->order_number,
-                    'status' => str($order->status)->replace('_', ' ')->headline()->toString(),
+                    'status' => $this->customerFulfillmentStatus($order),
                     'paymentStatus' => str($order->payment_status)->replace('_', ' ')->headline()->toString(),
                     'total' => (float) $order->total,
                     'receiptUrl' => $order->payment_status === 'paid' ? route('customer.orders.receipt', $order) : null,
                     'continueUrl' => $order->payment_status === 'paid' ? null : route('customer.orders.continue', $order),
                     'placedAt' => $order->placed_at?->format('M j, Y'),
+                    'requestedDeliveryDate' => $order->requested_delivery_date?->format('M j, Y'),
+                    'rushDelivery' => (float) $order->rush_delivery_fee > 0,
                     'items' => $order->items->map(fn ($item): array => [
                         'title' => $item->listing_title,
                         'quantity' => $item->quantity,
@@ -106,7 +108,10 @@ class DashboardController extends Controller
                         'rawStatus' => $sellerOrder->status,
                         'confirmed' => $sellerOrder->customer_confirmed_at !== null,
                         'confirmUrl' => route('customer.orders.confirm-delivery', $sellerOrder),
-                        'reportUrl' => $order->payment_status === 'paid' ? route('customer.seller-reports.store', $sellerOrder) : null,
+                        'reportUrl' => $order->payment_status === 'paid'
+                            && $sellerOrder->status === 'delivered'
+                            && $sellerOrder->customer_confirmed_at !== null
+                                ? route('customer.seller-reports.store', $sellerOrder) : null,
                     ]),
                 ]),
                 'supportTickets' => $supportTickets->map(fn (SupportTicket $ticket): array => [
@@ -137,5 +142,23 @@ class DashboardController extends Controller
                 ],
             ],
         ]);
+    }
+
+    private function customerFulfillmentStatus($order): string
+    {
+        if ($order->payment_status !== 'paid') {
+            return 'Payment pending';
+        }
+
+        $statuses = $order->sellerOrders->pluck('status');
+
+        return match (true) {
+            $statuses->isEmpty() => str($order->status)->replace('_', ' ')->headline()->toString(),
+            $statuses->every(fn (string $status): bool => $status === 'delivered') => 'Delivered',
+            $statuses->contains('dispatched') && $statuses->contains('processing') => 'Partly dispatched',
+            $statuses->contains('dispatched') => 'Dispatched',
+            $statuses->contains('delivered') => 'Partly delivered',
+            default => 'Preparing',
+        };
     }
 }

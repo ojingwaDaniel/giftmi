@@ -1,5 +1,8 @@
 <h1>A new paid order is ready</h1>
 <p>Order <strong>{{ $sellerOrder->order->order_number }}</strong> has been paid. Please deliver this order by {{ $sellerOrder->delivery_due_at?->format('M j, Y') }}.</p>
+@if ($sellerOrder->order->requested_delivery_date)
+    <p>The customer requested arrival by <strong>{{ $sellerOrder->order->requested_delivery_date->format('M j, Y') }}</strong>{{ (float) $sellerOrder->order->rush_delivery_fee > 0 ? ' and selected priority delivery.' : '.' }}</p>
+@endif
 <ul>
     @foreach ($sellerOrder->items as $item)
         <li>{{ $item->listing_title }} × {{ $item->quantity }} — ₦{{ number_format((float) $item->total, 2) }}</li>

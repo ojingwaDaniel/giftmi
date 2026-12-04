@@ -38,11 +38,20 @@
                         @endif
                     </div>
                 </div>
-                <div class="rounded-2xl border border-[#E7E0D2] bg-white p-5 sm:p-7"><p class="text-[10px] font-bold uppercase tracking-[.18em] text-[#8A7448]">02 · Payment</p><h2 class="mt-1 font-serif text-2xl text-[#183E35]">Pay securely</h2><p class="mt-2 text-sm leading-6 text-[#73776F]">Your payment is processed securely by Paystack. Giftmi never stores your card details.</p><div class="mt-4 flex items-center gap-3 rounded-xl bg-[#F6F4ED] px-4 py-3 text-sm font-semibold text-[#183E35]"><span class="grid size-5 place-items-center rounded-full border border-[#B7C9B8] bg-white text-xs">✓</span> Paystack · Cards, bank transfer and more</div></div>
+                <section class="rounded-2xl border border-[#E7E0D2] bg-white p-5 sm:p-7" aria-labelledby="requested-date-heading">
+                    <p class="text-[10px] font-bold uppercase tracking-[.18em] text-[#8A7448]">02 · Delivery timing</p>
+                    <h2 id="requested-date-heading" class="mt-1 font-serif text-2xl text-[#183E35]">When should it arrive?</h2>
+                    <p class="mt-2 max-w-2xl text-sm leading-6 text-[#73776F]">Choose the latest day you need your gift to arrive. @if ($hasProducts) Product orders need at least 48 hours; requests within 72 hours include a priority fee. @endif @if ($hasServices) Services need at least 5 days. @if ($hasProducts) For mixed orders, the 5-day service window applies to the whole order. @endif @endif</p>
+                    <label for="requested-delivery-date" class="mt-5 block text-xs font-semibold text-[#53645D]">Latest requested arrival date
+                        <input id="requested-delivery-date" name="requested_delivery_date" type="date" required min="{{ $earliestDeliveryDate }}" max="{{ $latestSelectableDate }}" value="{{ $requestedDeliveryDate }}" class="mt-2 w-full rounded-xl border border-[#DDD7C9] bg-[#FCFBF8] px-4 py-3 text-sm text-[#242824] outline-none focus:border-[#183E35] focus:ring-2 focus:ring-[#183E35]/10 sm:max-w-sm">
+                    </label>
+                    <p id="rush-delivery-message" class="mt-3 text-xs leading-5 text-[#73776F]" aria-live="polite">{{ (float) $quote['rush_delivery_fee'] > 0 ? 'Priority delivery selected. The extra fee is shown in your order total.' : 'Choose a date within 72 hours for priority delivery.' }}</p>
+                </section>
+                <div class="rounded-2xl border border-[#E7E0D2] bg-white p-5 sm:p-7"><p class="text-[10px] font-bold uppercase tracking-[.18em] text-[#8A7448]">03 · Payment</p><h2 class="mt-1 font-serif text-2xl text-[#183E35]">Pay securely</h2><p class="mt-2 text-sm leading-6 text-[#73776F]">Your payment is processed securely by Paystack. Giftmi never stores your card details.</p><div class="mt-4 flex items-center gap-3 rounded-xl bg-[#F6F4ED] px-4 py-3 text-sm font-semibold text-[#183E35]"><span class="grid size-5 place-items-center rounded-full border border-[#B7C9B8] bg-white text-xs">✓</span> Paystack · Cards, bank transfer and more</div></div>
             </section>
             <aside class="rounded-2xl border border-[#E7E0D2] bg-white p-5 sm:p-6 lg:sticky lg:top-6">
                 <p class="text-[10px] font-bold uppercase tracking-[.18em] text-[#8A7448]">Your order</p><div class="mt-4 space-y-3 border-b border-[#EEE9DF] pb-4">@foreach ($items as $item)<div class="flex justify-between gap-3 text-sm"><span class="min-w-0 truncate text-[#73776F]">{{ $item['listing']->title }} <span class="text-xs">× {{ $item['quantity'] }}</span></span><span class="shrink-0 font-semibold">₦{{ number_format((float) $item['listing']->price * $item['quantity'], 2) }}</span></div>@endforeach</div>
-                <dl class="mt-4 space-y-3 text-sm"><div class="flex justify-between"><dt class="text-[#73776F]">Items subtotal</dt><dd class="font-semibold">₦{{ number_format($quote['subtotal'], 2) }}</dd></div><div class="flex justify-between"><dt class="text-[#73776F]">Delivery</dt><dd class="font-semibold" id="checkout-delivery">₦{{ number_format($quote['shipping'], 2) }}</dd></div><div class="flex justify-between"><dt class="text-[#73776F]">Customer service</dt><dd class="font-semibold">₦{{ number_format($quote['service_fee'], 2) }}</dd></div></dl>
+                <dl class="mt-4 space-y-3 text-sm"><div class="flex justify-between"><dt class="text-[#73776F]">Items subtotal</dt><dd class="font-semibold">₦{{ number_format($quote['subtotal'], 2) }}</dd></div><div class="flex justify-between"><dt class="text-[#73776F]">Delivery</dt><dd class="font-semibold" id="checkout-delivery-base">₦{{ number_format($quote['base_shipping'] + max(0, $quote['shipping'] - $quote['base_shipping'] - $quote['rush_delivery_fee']), 2) }}</dd></div><div id="checkout-rush-row" class="flex justify-between {{ (float) $quote['rush_delivery_fee'] > 0 ? '' : 'hidden' }}"><dt class="text-[#73776F]">Priority delivery</dt><dd class="font-semibold" id="checkout-rush-fee">₦{{ number_format($quote['rush_delivery_fee'], 2) }}</dd></div><div class="flex justify-between"><dt class="text-[#73776F]">Customer service</dt><dd class="font-semibold">₦{{ number_format($quote['service_fee'], 2) }}</dd></div></dl>
                 <div class="mt-4 flex justify-between border-t border-[#EEE9DF] pt-4 text-base"><span class="font-semibold">Total</span><span id="checkout-total" class="font-bold text-[#183E35]">₦{{ number_format($quote['total'], 2) }}</span></div>
                 @if ($hasProducts && $zones->isEmpty())<p class="mt-4 rounded-xl bg-[#FFF5F2] p-3 text-xs leading-5 text-[#A34434]">Delivery zones are not configured yet. Please try again later.</p>@endif
                 @if (!config('services.paystack.secret_key'))<p class="mt-4 rounded-xl bg-[#FFF5F2] p-3 text-xs leading-5 text-[#A34434]">Payments are not configured yet. Add PAYSTACK_SECRET_KEY to your .env file.</p>@endif
@@ -53,19 +62,32 @@
     <script>
         (() => {
             const zone = document.getElementById('delivery-zone');
-            if (!zone) return;
             const state = document.getElementById('delivery-state');
+            const dateInput = document.getElementById('requested-delivery-date');
             const sellerCount = {{ $items->filter(fn ($item) => $item['listing']->type === \App\MarketplaceListingType::Product)->pluck('listing.seller_profile_id')->unique()->count() }};
-            const fixedSurcharges = {{ max(0, $quote['shipping'] - (($selectedZone?->delivery_fee ?? 0) * $items->filter(fn ($item) => $item['listing']->type === \App\MarketplaceListingType::Product)->pluck('listing.seller_profile_id')->unique()->count())) }};
+            const fixedSurcharges = {{ max(0, $quote['shipping'] - $quote['base_shipping'] - $quote['rush_delivery_fee']) }};
             const subtotal = {{ $quote['subtotal'] }};
             const serviceFee = {{ $quote['service_fee'] }};
+            const rushRate = {{ $quote['rush_delivery_rate'] }};
+            const canRush = {{ $hasProducts && ! $hasServices ? 'true' : 'false' }};
             const format = (value) => new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN' }).format(value);
             const updateDeliveryAmount = () => {
-                const fee = Number(zone.selectedOptions[0]?.dataset.fee || 0) * sellerCount + fixedSurcharges;
-                document.getElementById('checkout-delivery').textContent = format(fee);
-                document.getElementById('checkout-total').textContent = format(subtotal + fee + serviceFee);
+                const perSellerFee = Number(zone?.selectedOptions[0]?.dataset.fee || 0);
+                const base = perSellerFee * sellerCount + fixedSurcharges;
+                const selectedDay = dateInput?.value ? new Date(`${dateInput.value}T23:59:59`) : null;
+                const rush = canRush && selectedDay && selectedDay < new Date(Date.now() + 72 * 60 * 60 * 1000)
+                    ? Math.round(perSellerFee * sellerCount * rushRate) / 100
+                    : 0;
+                document.getElementById('checkout-delivery-base').textContent = format(base);
+                document.getElementById('checkout-rush-fee').textContent = format(rush);
+                document.getElementById('checkout-rush-row').classList.toggle('hidden', rush <= 0);
+                document.getElementById('checkout-total').textContent = format(subtotal + base + rush + serviceFee);
+                document.getElementById('rush-delivery-message').textContent = rush > 0
+                    ? `Priority delivery selected. A ${rushRate}% surcharge on delivery is included in your total.`
+                    : (canRush ? 'Choose a date within 72 hours for priority delivery. Standard product delivery is planned at least 72 hours ahead.' : 'No priority fee applies. This delivery date respects the minimum preparation time for your items.');
             };
             const filterZonesForState = () => {
+                if (!zone || !state) return;
                 let firstMatchingZone = null;
                 [...zone.options].forEach((option, index) => {
                     const matchesState = index === 0 || option.dataset.state === state.value;
@@ -85,9 +107,10 @@
                 message.classList.toggle('text-[#89928B]', !deliveryUnavailable);
                 updateDeliveryAmount();
             };
-            zone.addEventListener('change', updateDeliveryAmount);
-            state.addEventListener('change', filterZonesForState);
-            filterZonesForState();
+            zone?.addEventListener('change', updateDeliveryAmount);
+            dateInput?.addEventListener('change', updateDeliveryAmount);
+            state?.addEventListener('change', filterZonesForState);
+            if (zone && state) filterZonesForState(); else updateDeliveryAmount();
         })();
     </script>
 </body>

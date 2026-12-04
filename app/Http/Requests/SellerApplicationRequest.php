@@ -39,8 +39,8 @@ class SellerApplicationRequest extends FormRequest
             'business_state' => ['required', Rule::in(config('marketplace.states'))],
             'business_phone' => ['required', 'string', 'max:30'],
             'business_registration_number' => ['nullable', 'string', 'max:100'],
-            'business_logo' => ['nullable', 'image', 'mimes:webp', 'extensions:webp', 'dimensions:width=512,height=512', 'max:5120'],
-            'business_banner' => ['nullable', 'image', 'mimes:webp', 'extensions:webp', 'dimensions:width=1600,height=600', 'max:8192'],
+            'business_logo' => ['nullable', 'image', 'mimes:webp,jpg,jpeg,png', 'extensions:webp,jpg,jpeg,png', 'dimensions:width=512,height=512', 'max:5120'],
+            'business_banner' => ['nullable', 'image', 'mimes:webp,jpg,jpeg,png', 'extensions:webp,jpg,jpeg,png', 'dimensions:width=1600,height=600', 'max:8192'],
             'verification_documents' => ['nullable', 'array', 'max:5'],
             'verification_documents.*' => ['file', 'mimes:pdf,jpg,jpeg,png', 'extensions:pdf,jpg,jpeg,png', 'max:10240'],
         ];

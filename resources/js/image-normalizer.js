@@ -29,25 +29,67 @@ function drawImage(context, image, width, height, fit) {
     context.drawImage(image, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, width, height);
 }
 
-function outputWebp(canvas) {
-    return new Promise((resolve, reject) => {
-        canvas.toBlob((blob) => {
-            if (!blob || blob.type !== 'image/webp') {
-                reject(new Error('This browser could not create the optimized WebP image. Try a current version of Chrome, Edge, or Firefox.'));
+function canvasBlob(canvas, type, quality) {
+    if (typeof canvas.toBlob === 'function') {
+        return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
+    }
 
-                return;
-            }
+    try {
+        const dataUrl = canvas.toDataURL(type, quality);
+        const [metadata, encoded] = dataUrl.split(',');
+        const mime = metadata.match(/data:(.*?);base64/)?.[1];
+        if (!mime || !encoded) return Promise.resolve(null);
+        const binary = atob(encoded);
+        const bytes = new Uint8Array(binary.length);
+        for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+        return Promise.resolve(new Blob([bytes], { type: mime }));
+    } catch (_) {
+        return Promise.resolve(null);
+    }
+}
 
-            resolve(blob);
-        }, 'image/webp', 0.9);
-    });
+async function outputImage(canvas) {
+    const webp = await canvasBlob(canvas, 'image/webp', 0.88);
+    if (webp?.type === 'image/webp') return webp;
+
+    const jpeg = await canvasBlob(canvas, 'image/jpeg', 0.88);
+    if (jpeg?.type === 'image/jpeg') return jpeg;
+
+    throw new Error('This browser could not prepare the image. Please try a newer browser or a different photo.');
+}
+
+async function loadImage(file) {
+    if (typeof createImageBitmap === 'function') {
+        try {
+            const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+            return { image: bitmap, width: bitmap.width, height: bitmap.height, close: () => bitmap.close() };
+        } catch (_) {
+            // Fall through to the image element path for browsers with partial bitmap support.
+        }
+    }
+
+    const url = URL.createObjectURL(file);
+    try {
+        const image = new Image();
+        image.decoding = 'async';
+        image.src = url;
+        if (typeof image.decode === 'function') await image.decode();
+        else await new Promise((resolve, reject) => {
+            image.onload = resolve;
+            image.onerror = () => reject(new Error('This image could not be opened. Please choose a JPG, PNG, or WebP photo.'));
+        });
+        return { image, width: image.naturalWidth, height: image.naturalHeight, close: () => URL.revokeObjectURL(url) };
+    } catch (error) {
+        URL.revokeObjectURL(url);
+        throw error;
+    }
 }
 
 async function normalizeImage(input, profile, file) {
-    const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const source = await loadImage(file);
 
     try {
-        if (bitmap.width * bitmap.height > 40_000_000) {
+        if (source.width * source.height > 40_000_000) {
             throw new Error('This image is too large to process safely. Please choose an image under 40 megapixels.');
         }
 
@@ -68,14 +110,14 @@ async function normalizeImage(input, profile, file) {
             context.filter = 'brightness(1.02) contrast(1.025) saturate(1.035)';
         }
 
-        drawImage(context, bitmap, profile.width, profile.height, profile.fit);
+        drawImage(context, source.image, profile.width, profile.height, profile.fit);
 
-        const blob = await outputWebp(canvas);
-        const filename = `${file.name.replace(/\.[^.]+$/, '') || input.id}-giftmi.webp`;
-        const optimizedFile = new File([blob], filename, { type: 'image/webp', lastModified: Date.now() });
+        const blob = await outputImage(canvas);
+        const extension = blob.type === 'image/webp' ? 'webp' : 'jpg';
+        const optimizedFile = new File([blob], `${file.name.replace(/\.[^.]+$/, '') || input.id}-giftmi.${extension}`, { type: blob.type, lastModified: Date.now() });
         return optimizedFile;
     } finally {
-        bitmap.close();
+        source.close();
     }
 }
 
@@ -138,7 +180,8 @@ export function setupImageNormalizer() {
                 const transfer = new DataTransfer();
                 normalizedFiles.forEach((file) => transfer.items.add(file));
                 input.files = transfer.files;
-                feedback.textContent = `${normalizedFiles.length} photo${normalizedFiles.length === 1 ? '' : 's'} refined to ${profile.width} × ${profile.height} px · WebP.`;
+                const format = normalizedFiles[0]?.type === 'image/webp' ? 'WebP' : 'JPEG';
+                feedback.textContent = `${normalizedFiles.length} photo${normalizedFiles.length === 1 ? '' : 's'} refined to ${profile.width} × ${profile.height} px · ${format}.`;
                 if (previewUrl) {
                     URL.revokeObjectURL(previewUrl);
                 }

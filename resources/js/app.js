@@ -5,6 +5,7 @@ import SellerListings from './components/SellerListings.vue';
 import AdminDashboard from './components/AdminDashboard.vue';
 import CustomerDashboard from './components/CustomerDashboard.vue';
 import SellerPublicProfile from './components/SellerPublicProfile.vue';
+import SellerProfileSettings from './components/SellerProfileSettings.vue';
 import ShoppingCart from './components/ShoppingCart.vue';
 import { setupImageNormalizer } from './image-normalizer';
 import { setupActionConfirmation } from './action-confirmation';
@@ -31,6 +32,7 @@ if (sellerDashboardRoot) {
         listingIndexUrl: sellerDashboardRoot.dataset.listingIndexUrl,
         ordersUrl: sellerDashboardRoot.dataset.ordersUrl,
         payoutUrl: sellerDashboardRoot.dataset.payoutUrl,
+        profileSettingsUrl: sellerDashboardRoot.dataset.profileSettingsUrl,
         ordersCount: Number(sellerDashboardRoot.dataset.ordersCount ?? 0),
         newOrdersCount: Number(sellerDashboardRoot.dataset.newOrdersCount ?? 0),
         feedbackUrl: sellerDashboardRoot.dataset.feedbackUrl,
@@ -71,6 +73,12 @@ const sellerPublicProfileRoot = document.getElementById('seller-public-profile')
 
 if (sellerPublicProfileRoot) {
     createApp(SellerPublicProfile, { page: window.giftmiSellerProfilePage ?? {} }).mount(sellerPublicProfileRoot);
+}
+
+const sellerProfileSettingsRoot = document.getElementById('seller-profile-settings');
+
+if (sellerProfileSettingsRoot) {
+    createApp(SellerProfileSettings, { page: window.giftmiSellerProfileSettingsPage ?? {} }).mount(sellerProfileSettingsRoot);
 }
 
 const shoppingCartRoot = document.getElementById('shopping-cart');

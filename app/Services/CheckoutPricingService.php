@@ -10,9 +10,9 @@ use Illuminate\Support\Collection;
 class CheckoutPricingService
 {
     /** @param Collection<int, array{listing: MarketplaceListing, quantity: int}> $items
-     *  @return array{subtotal: float, shipping: float, service_fee: float, commission: float, delivery_margin: float, total: float, items: array<int, array<string, mixed>>}
+     * @return array{subtotal: float, shipping: float, service_fee: float, commission: float, delivery_margin: float, total: float, items: array<int, array<string, mixed>>}
      */
-    public function quote(Collection $items, ?DeliveryZone $zone): array
+    public function quote(Collection $items, ?DeliveryZone $zone, bool $rushDelivery = false): array
     {
         $settings = MarketplacePricingSetting::query()->pluck('value', 'key');
         $productRate = (float) ($settings['product_commission_rate'] ?? 8);
@@ -53,14 +53,19 @@ class CheckoutPricingService
             ];
         }
 
-        $shipping = $sellerIds === [] ? 0.0 : (float) ($zone?->delivery_fee ?? 0) * count(array_unique($sellerIds));
-        $shipping = round($shipping + $surcharge, 2);
+        $baseShipping = $sellerIds === [] ? 0.0 : (float) ($zone?->delivery_fee ?? 0) * count(array_unique($sellerIds));
+        $rushRate = (float) ($settings['rush_delivery_surcharge_rate'] ?? 20);
+        $rushFee = $rushDelivery ? round($baseShipping * $rushRate / 100, 2) : 0.0;
+        $shipping = round($baseShipping + $surcharge + $rushFee, 2);
         $serviceFee = round($subtotal * $serviceFeeRate / 100, 2);
         $deliveryMargin = 0.0;
 
         return [
             'subtotal' => round($subtotal, 2),
             'shipping' => $shipping,
+            'base_shipping' => round($baseShipping, 2),
+            'rush_delivery_fee' => $rushFee,
+            'rush_delivery_rate' => $rushRate,
             'service_fee' => $serviceFee,
             'commission' => round($commission, 2),
             'delivery_margin' => $deliveryMargin,

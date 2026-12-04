@@ -16,7 +16,9 @@ class SellerReportController extends Controller
         $sellerOrder->loadMissing(['order', 'sellerProfile']);
         abort_unless(
             $sellerOrder->order?->user_id === $request->user()->id
-                && $sellerOrder->order?->payment_status === 'paid',
+                && $sellerOrder->order?->payment_status === 'paid'
+                && $sellerOrder->status === 'delivered'
+                && $sellerOrder->customer_confirmed_at !== null,
             404,
         );
 

@@ -19,6 +19,8 @@ class CustomerCartService
         $guestCart = $request->session()->get('guest_cart', []);
 
         if (! is_array($guestCart) || $guestCart === []) {
+            $this->removeOwnListings($request, $user);
+
             return;
         }
 
@@ -32,6 +34,7 @@ class CustomerCartService
 
         if ($quantities === []) {
             $request->session()->forget('guest_cart');
+            $this->removeOwnListings($request, $user);
 
             return;
         }
@@ -44,9 +47,21 @@ class CustomerCartService
             ->get()
             ->keyBy('id');
 
-        DB::transaction(function () use ($user, $quantities, $listings): void {
+        $ownProfileId = (int) ($user->sellerProfile?->id ?? 0);
+        $removedOwnCount = $ownProfileId
+            ? $listings->filter(fn (MarketplaceListing $listing): bool => (int) $listing->seller_profile_id === $ownProfileId)->count()
+            : 0;
+        if ($ownProfileId) {
+            $listings = $listings->reject(fn (MarketplaceListing $listing): bool => (int) $listing->seller_profile_id === $ownProfileId);
+        }
+
+        $removedOwnCount += DB::transaction(function () use ($user, $quantities, $listings, $ownProfileId): int {
             $cart = $user->customerCart()->firstOrCreate();
             $cart = $cart->newQuery()->lockForUpdate()->findOrFail($cart->id);
+            $removedExistingOwn = 0;
+            if ($ownProfileId) {
+                $removedExistingOwn = $cart->items()->whereHas('listing', fn (Builder $query) => $query->where('seller_profile_id', $ownProfileId))->delete();
+            }
 
             foreach ($quantities as $listingId => $quantity) {
                 $listing = $listings->get($listingId);
@@ -76,8 +91,29 @@ class CustomerCartService
                     ]);
                 }
             }
+
+            return $removedExistingOwn;
         });
 
         $request->session()->forget('guest_cart');
+        if ($removedOwnCount) {
+            $request->session()->flash('cart_notice', 'Your own Giftmi listings were removed from your bag. You can shop from other sellers while signed in.');
+        }
+    }
+
+    private function removeOwnListings(Request $request, User $user): void
+    {
+        $sellerProfileId = (int) ($user->sellerProfile?->id ?? 0);
+        if (! $sellerProfileId) {
+            return;
+        }
+        $cart = $user->customerCart;
+        if (! $cart) {
+            return;
+        }
+        $removed = $cart->items()->whereHas('listing', fn (Builder $query) => $query->where('seller_profile_id', $sellerProfileId))->delete();
+        if ($removed) {
+            $request->session()->flash('cart_notice', 'Your own Giftmi listings were removed from your bag. You can shop from other sellers while signed in.');
+        }
     }
 }

@@ -27,7 +27,15 @@
                 <div class="sm:col-span-2"><dt class="text-xs font-bold uppercase tracking-wide text-[#89928b]">Business address</dt><dd class="mt-1 text-sm leading-6">{{ $sellerProfile->business_address }}</dd></div>
                 <div class="sm:col-span-2"><dt class="text-xs font-bold uppercase tracking-wide text-[#89928b]">About the business</dt><dd class="mt-1 whitespace-pre-line text-sm leading-6">{{ $sellerProfile->business_description }}</dd></div>
             </dl>
-            <div class="mt-8 border-t border-[#eee8dd] pt-6"><h2 class="font-serif text-xl">Brand assets & verification</h2><p class="mt-1 text-xs text-[#89928b]">Private previews are visible to authorized marketplace reviewers only.</p>
+            <div class="mt-8 border-t border-[#eee8dd] pt-6"><h2 class="font-serif text-xl">Brand assets</h2><p class="mt-1 text-xs text-[#89928b]">Private previews are visible to authorized marketplace reviewers only.</p><div class="mt-4 grid gap-4 sm:grid-cols-2">
+                @forelse ($brandAssets as $asset)
+                    <article class="overflow-hidden rounded-2xl border border-[#e9e4da] bg-[#fcfbf8]"><div class="border-b border-[#e9e4da] px-4 py-3"><h3 class="text-sm font-semibold text-[#183b32]">{{ $asset['label'] }}</h3><p class="mt-1 text-[10px] uppercase tracking-wide text-[#89928b]">{{ $asset['mimeType'] ?? 'File missing' }}</p></div>@if ($asset['available'])<div class="grid min-h-40 place-items-center bg-[#f3f0e8] p-4"><img class="max-h-72 max-w-full rounded-xl object-contain" src="{{ $asset['previewUrl'] }}" alt="{{ $asset['label'] }} for {{ $sellerProfile->business_name }}"></div>@else<p class="px-4 py-6 text-sm text-[#a34434]">This image upload is missing from app storage.</p>@endif</article>
+                @empty
+                    <p class="text-sm text-[#89928b] sm:col-span-2">No logo or banner was uploaded.</p>
+                @endforelse
+            </div>
+            </div>
+            <div class="mt-8 border-t border-[#eee8dd] pt-6"><h2 class="font-serif text-xl">Business verification documents</h2><p class="mt-1 text-xs text-[#89928b]">Only documents submitted for verification appear here. Logo and banner uploads are shown above.</p>
                 @forelse ($verificationDocuments as $file)
                     <article class="mt-5 overflow-hidden rounded-2xl border border-[#e9e4da] bg-[#fcfbf8]">
                         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#e9e4da] px-4 py-3">
@@ -45,7 +53,7 @@
                         @endif
                     </article>
                 @empty
-                    <p class="mt-2 text-sm text-[#89928b]">No verification files were provided.</p>
+                    <p class="mt-4 text-sm text-[#89928b]">No verification documents were uploaded.</p>
                 @endforelse
             </div>
             @if ($sellerProfile->status->value === 'pending')

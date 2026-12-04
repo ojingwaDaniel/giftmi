@@ -3,24 +3,27 @@
 namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
+use App\Mail\CustomerOrderReceipt;
+use App\Mail\SellerNewOrder;
 use App\MarketplaceListingStatus;
 use App\MarketplaceListingType;
 use App\Models\CustomerCartItem;
 use App\Models\DeliveryZone;
 use App\Models\MarketplaceListing;
 use App\Models\Order;
-use App\Models\SellerOrder;
 use App\Models\User;
-use App\Mail\CustomerOrderReceipt;
-use App\Mail\SellerNewOrder;
 use App\SellerApplicationStatus;
 use App\Services\CheckoutPricingService;
 use App\Services\PaystackGateway;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Throwable;
@@ -42,10 +45,14 @@ class CheckoutController extends Controller
 
         $items = $this->cartItems($customer);
         if ($items->isEmpty()) {
-            return redirect()->route('cart.index')->with('status', 'Add an item to your bag before checkout.');
+            return redirect()->route('cart.index')->with('status', session('cart_notice') ?: 'Add an item from another seller to your bag before checkout.');
         }
 
         $hasProducts = $items->contains(fn (array $item): bool => $item['listing']->type === MarketplaceListingType::Product);
+        $hasServices = $items->contains(fn (array $item): bool => $item['listing']->type === MarketplaceListingType::Service);
+        $earliestDeliveryDate = now()->addHours($hasServices ? 120 : ($hasProducts ? 48 : 120))->toDateString();
+        $requestedDeliveryDate = old('requested_delivery_date', now()->addDays($hasServices ? 5 : 3)->toDateString());
+        $rushDelivery = $hasProducts && ! $hasServices && $this->isRushDate($requestedDeliveryDate);
         $zones = DeliveryZone::query()->where('is_active', true)
             ->orderBy('state')->orderByDesc('delivery_fee')->orderByDesc('id')->get()
             ->unique(fn (DeliveryZone $candidate): string => mb_strtolower(trim($candidate->state)))
@@ -57,11 +64,15 @@ class CheckoutController extends Controller
             'items' => $items,
             'zones' => $zones,
             'hasProducts' => $hasProducts,
+            'hasServices' => $hasServices,
+            'earliestDeliveryDate' => $earliestDeliveryDate,
+            'latestSelectableDate' => now()->addDays(90)->toDateString(),
+            'requestedDeliveryDate' => $requestedDeliveryDate,
             'selectedZone' => $zone,
-            'quote' => $this->pricing->quote($items, $zone),
+            'quote' => $this->pricing->quote($items, $zone, $rushDelivery),
             'states' => config('marketplace.states'),
             'csrfToken' => csrf_token(),
-            'statusMessage' => session('status'),
+            'statusMessage' => session('cart_notice') ?? session('status'),
         ]);
     }
 
@@ -76,15 +87,25 @@ class CheckoutController extends Controller
         }
 
         $hasProducts = $items->contains(fn (array $item): bool => $item['listing']->type === MarketplaceListingType::Product);
+        $hasServices = $items->contains(fn (array $item): bool => $item['listing']->type === MarketplaceListingType::Service);
+        $minimumDeliveryDate = now()->addHours($hasServices ? 120 : ($hasProducts ? 48 : 120));
         $validated = $request->validate([
             'phone' => ['required', 'string', 'max:32'],
             'address_line_1' => ['required', 'string', 'max:180'],
             'address_line_2' => ['nullable', 'string', 'max:180'],
             'city' => ['required', 'string', 'max:100'],
-            'state' => ['required', \Illuminate\Validation\Rule::in(config('marketplace.states'))],
+            'state' => ['required', Rule::in(config('marketplace.states'))],
             'postal_code' => ['nullable', 'string', 'max:20'],
             'delivery_zone_id' => [$hasProducts ? 'required' : 'nullable', 'nullable', 'integer', 'exists:delivery_zones,id'],
+            'requested_delivery_date' => ['required', 'date', 'after_or_equal:'.$minimumDeliveryDate->toDateString(), 'before_or_equal:'.now()->addDays(90)->toDateString()],
         ]);
+        $requestedDeliveryDate = Carbon::parse($validated['requested_delivery_date'])->endOfDay();
+        if ($requestedDeliveryDate->lt(now()->addHours($hasServices ? 120 : ($hasProducts ? 48 : 120)))) {
+            throw ValidationException::withMessages(['requested_delivery_date' => $hasServices
+                ? 'Services need at least 5 days before the requested delivery date.'
+                : 'Please allow at least 48 hours before the requested delivery date.']);
+        }
+        $rushDelivery = $hasProducts && ! $hasServices && $requestedDeliveryDate->lt(now()->addHours(72));
         $zone = null;
         if ($hasProducts) {
             $requestedZone = DeliveryZone::query()->where('is_active', true)->find($validated['delivery_zone_id']);
@@ -108,15 +129,17 @@ class CheckoutController extends Controller
             'address_line_2' => $validated['address_line_2'] ?? null, 'city' => $validated['city'],
             'state' => $validated['state'], 'postal_code' => $validated['postal_code'] ?? null,
         ]);
-        $quote = $this->pricing->quote($items, $zone);
+        $quote = $this->pricing->quote($items, $zone, $rushDelivery);
         $reference = 'MV-'.Str::upper(Str::random(18));
 
-        $order = DB::transaction(function () use ($customer, $validated, $zone, $quote, $reference): Order {
+        $order = DB::transaction(function () use ($customer, $validated, $zone, $quote, $reference, $requestedDeliveryDate): Order {
             $order = $customer->orders()->create([
                 'order_number' => $reference, 'status' => 'pending', 'payment_status' => 'pending', 'currency' => 'NGN',
                 'subtotal' => $quote['subtotal'], 'shipping_total' => $quote['shipping'], 'service_fee' => $quote['service_fee'],
                 'commission_total' => $quote['commission'], 'delivery_margin_total' => $quote['delivery_margin'],
                 'total' => $quote['total'], 'delivery_zone_id' => $zone?->id, 'delivery_zone_name' => $zone?->state,
+                'requested_delivery_date' => $requestedDeliveryDate->toDateString(),
+                'rush_delivery_fee' => $quote['rush_delivery_fee'],
                 'delivery_address' => $validated['address_line_1'], 'delivery_address_line_2' => $validated['address_line_2'] ?? null,
                 'delivery_city' => $validated['city'], 'delivery_state' => $validated['state'],
                 'delivery_postal_code' => $validated['postal_code'] ?? null, 'delivery_country' => 'Nigeria',
@@ -139,10 +162,23 @@ class CheckoutController extends Controller
                 ->filter(fn (array $line): bool => $line['listing']->type === MarketplaceListingType::Product)
                 ->pluck('listing.seller_profile_id')
                 ->unique();
+            $sellerGroups = collect($quote['items'])->groupBy(fn (array $line): int => (int) $line['listing']->seller_profile_id);
+            $productSellerCount = $productSellerIds->count();
+            $rushShare = $productSellerCount > 0 ? round($quote['rush_delivery_fee'] / $productSellerCount, 2) : 0.0;
+            $allocatedRush = 0.0;
+            $productSellerIds = $productSellerIds->values();
 
-            foreach (collect($quote['items'])->groupBy(fn (array $line): int => (int) $line['listing']->seller_profile_id) as $sellerProfileId => $sellerLines) {
+            foreach ($sellerGroups as $sellerProfileId => $sellerLines) {
+                $rushShareForSeller = 0.0;
+                if ($productSellerIds->contains((int) $sellerProfileId)) {
+                    $isLastProductSeller = (int) $productSellerIds->last() === (int) $sellerProfileId;
+                    $rushShareForSeller = $isLastProductSeller
+                        ? round($quote['rush_delivery_fee'] - $allocatedRush, 2)
+                        : $rushShare;
+                    $allocatedRush += $rushShareForSeller;
+                }
                 $deliveryAmount = ($productSellerIds->contains((int) $sellerProfileId) ? (float) ($zone?->delivery_fee ?? 0) : 0)
-                    + (float) $sellerLines->sum('delivery_surcharge');
+                    + (float) $sellerLines->sum('delivery_surcharge') + $rushShareForSeller;
                 $sellerOrder = $order->sellerOrders()->create([
                     'seller_profile_id' => $sellerProfileId,
                     'item_subtotal' => $sellerLines->sum('line_total'),
@@ -164,6 +200,7 @@ class CheckoutController extends Controller
         } catch (Throwable $exception) {
             report($exception);
             $order->update(['payment_status' => 'failed']);
+
             return redirect()->route('checkout')->withInput()->withErrors(['payment' => 'We could not start your Paystack payment. Your bag is unchanged; please try again.']);
         }
 
@@ -189,6 +226,7 @@ class CheckoutController extends Controller
             $payment = $paystack->initialize($request->user()->email, (int) round((float) $order->total * 100), route('checkout.callback'), $reference);
         } catch (Throwable $exception) {
             report($exception);
+
             return redirect()->route('customer.dashboard')->with('status', 'We could not restart this payment. Please contact support if the issue continues.');
         }
 
@@ -206,6 +244,7 @@ class CheckoutController extends Controller
             $transaction = $paystack->verify($reference);
         } catch (Throwable $exception) {
             report($exception);
+
             return redirect()->route('customer.dashboard')->with('status', 'Payment verification is delayed. Your order will update when Paystack confirms it.');
         }
 
@@ -217,10 +256,11 @@ class CheckoutController extends Controller
         }
 
         $this->markPaid($order, $transaction);
+
         return redirect()->route('customer.orders.receipt', $order)->with('status', 'Payment received. Your order is confirmed.');
     }
 
-    public function webhook(Request $request, PaystackGateway $paystack): \Illuminate\Http\Response
+    public function webhook(Request $request, PaystackGateway $paystack): Response
     {
         $payload = $request->getContent();
         $signature = $request->header('x-paystack-signature', '');
@@ -235,6 +275,7 @@ class CheckoutController extends Controller
                 $this->markPaid($order, $data);
             }
         }
+
         return response('ok');
     }
 
@@ -250,7 +291,8 @@ class CheckoutController extends Controller
                 'payment_status' => 'paid', 'status' => 'processing', 'placed_at' => now(),
                 'payment_transaction_id' => isset($transaction['id']) ? (int) $transaction['id'] : null,
             ]);
-            $lockedOrder->sellerOrders()->whereNull('delivery_due_at')->update(['delivery_due_at' => now()->addDays(5)]);
+            $deliveryDueAt = $lockedOrder->requested_delivery_date?->copy()->endOfDay() ?? now()->addDays(5);
+            $lockedOrder->sellerOrders()->whereNull('delivery_due_at')->update(['delivery_due_at' => $deliveryDueAt]);
             foreach ($lockedOrder->items()->with('listing')->get() as $item) {
                 if ($item->listing?->type === MarketplaceListingType::Product) {
                     $item->listing->decrement('stock_quantity', $item->quantity);
@@ -285,8 +327,8 @@ class CheckoutController extends Controller
         }
     }
 
-    /** @return \Illuminate\Support\Collection<int, array{listing: MarketplaceListing, quantity: int}> */
-    private function cartItems(User $customer): \Illuminate\Support\Collection
+    /** @return Collection<int, array{listing: MarketplaceListing, quantity: int}> */
+    private function cartItems(User $customer): Collection
     {
         return ($customer->customerCart?->items()->with(['listing.sellerProfile', 'listing.categoryRecord'])->get() ?? collect())
             ->map(fn (CustomerCartItem $item): ?array => $item->listing
@@ -296,5 +338,18 @@ class CheckoutController extends Controller
                     ? ['listing' => $item->listing, 'quantity' => (int) $item->quantity]
                     : null)
             ->filter()->values();
+    }
+
+    private function isRushDate(?string $date): bool
+    {
+        if (! $date) {
+            return false;
+        }
+
+        try {
+            return Carbon::parse($date)->endOfDay()->lt(now()->addHours(72));
+        } catch (Throwable) {
+            return false;
+        }
     }
 }

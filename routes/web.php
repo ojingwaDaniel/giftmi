@@ -1,40 +1,42 @@
 <?php
 
-use App\Http\Controllers\Admin\SellerApplicationDecisionController;
-use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
-use App\Http\Controllers\Admin\MarketplaceListingModerationController;
-use App\Http\Controllers\Admin\MarketplaceCatalogController;
-use App\Http\Controllers\Admin\MarketplaceTaxonomyController;
 use App\Http\Controllers\Admin\CustomerController as AdminCustomerController;
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\FinancialAnalysisController;
+use App\Http\Controllers\Admin\MarketplaceCatalogController;
+use App\Http\Controllers\Admin\MarketplaceListingModerationController;
+use App\Http\Controllers\Admin\MarketplaceTaxonomyController;
+use App\Http\Controllers\Admin\OrderManagementController;
+use App\Http\Controllers\Admin\PayoutController as AdminPayoutController;
+use App\Http\Controllers\Admin\PricingConfigurationController;
+use App\Http\Controllers\Admin\SellerApplicationDecisionController;
 use App\Http\Controllers\Admin\SellerManagementController;
+use App\Http\Controllers\Admin\SellerProfileUpdateController;
+use App\Http\Controllers\Admin\SupportTicketController as AdminSupportTicketController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\RegisteredUserController;
-use App\Http\Controllers\SellerApplicationController;
+use App\Http\Controllers\Customer\CartItemController;
+use App\Http\Controllers\Customer\CheckoutController;
+use App\Http\Controllers\Customer\DashboardController as CustomerDashboardController;
+use App\Http\Controllers\Customer\MarketplaceReviewController;
+use App\Http\Controllers\Customer\OrderReceiptController;
+use App\Http\Controllers\Customer\SellerFollowController;
+use App\Http\Controllers\Customer\SellerReportController;
+use App\Http\Controllers\Customer\ShoppingCartController;
+use App\Http\Controllers\Customer\SupportTicketController as CustomerSupportTicketController;
+use App\Http\Controllers\Customer\WishlistItemController;
+use App\Http\Controllers\Marketplace\SellerProfileController;
 use App\Http\Controllers\Seller\DashboardController as SellerDashboardController;
+use App\Http\Controllers\Seller\FeedbackController as SellerFeedbackController;
 use App\Http\Controllers\Seller\MarketplaceListingController as SellerMarketplaceListingController;
 use App\Http\Controllers\Seller\OrderController as SellerOrderController;
-use App\Http\Controllers\Customer\DashboardController as CustomerDashboardController;
-use App\Http\Controllers\Customer\CartItemController;
-use App\Http\Controllers\Customer\ShoppingCartController;
-use App\Http\Controllers\Customer\CheckoutController;
-use App\Http\Controllers\Customer\WishlistItemController;
-use App\Http\Controllers\Customer\OrderReceiptController;
-use App\Http\Controllers\Customer\MarketplaceReviewController;
-use App\Http\Controllers\Customer\SellerFollowController;
-use App\Http\Controllers\Customer\SupportTicketController as CustomerSupportTicketController;
-use App\Http\Controllers\Customer\SellerReportController;
-use App\Http\Controllers\Marketplace\SellerProfileController;
-use App\Http\Controllers\Admin\OrderManagementController;
-use App\Http\Controllers\Admin\FinancialAnalysisController;
-use App\Http\Controllers\Admin\SupportTicketController as AdminSupportTicketController;
-use App\Http\Controllers\Admin\PayoutController as AdminPayoutController;
 use App\Http\Controllers\Seller\PayoutController as SellerPayoutController;
-use App\Http\Controllers\Seller\FeedbackController as SellerFeedbackController;
-use App\Models\MarketplaceListing;
+use App\Http\Controllers\Seller\ProfileSettingsController;
+use App\Http\Controllers\SellerApplicationController;
 use App\Models\MarketplaceCategory;
+use App\Models\MarketplaceListing;
 use App\Models\MarketplaceOccasion;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 
@@ -155,7 +157,9 @@ Route::get('/', function () {
             'followedSellerIds' => auth()->user()?->canShop() ? auth()->user()->followedSellers()->pluck('seller_profiles.id')->map(fn ($id): int => (int) $id)->all() : [],
             'cartUrl' => route('cart.index'),
             'cartCount' => auth()->user()?->canShop()
-                ? (int) (auth()->user()->customerCart?->items()->sum('quantity') ?? 0)
+                ? (int) (auth()->user()->customerCart?->items()
+                    ->whereHas('listing', fn ($query) => $query->when(auth()->user()->sellerProfile, fn ($listings, $profile) => $listings->where('seller_profile_id', '!=', $profile->id)))
+                    ->sum('quantity') ?? 0)
                 : (is_array(session('guest_cart')) ? array_sum(session('guest_cart', [])) : 0),
             'statusMessage' => session('status'),
             'homeUrl' => route('home'),
@@ -213,6 +217,9 @@ Route::delete('/cart/{listing}', [CartItemController::class, 'destroy'])->name('
 Route::middleware('auth')->group(function (): void {
     Route::get('/seller/dashboard', SellerDashboardController::class)
         ->name('seller.dashboard');
+    Route::get('/seller/profile/settings', [ProfileSettingsController::class, 'edit'])->middleware('role:seller')->name('seller.profile.edit');
+    Route::put('/seller/profile/settings', [ProfileSettingsController::class, 'update'])->middleware('role:seller')->name('seller.profile.update');
+    Route::get('/seller/profile/assets/{asset}', [ProfileSettingsController::class, 'preview'])->middleware('role:seller')->name('seller.profile.asset');
     Route::get('/seller/orders', [SellerOrderController::class, 'index'])->middleware('role:seller')->name('seller.orders.index');
     Route::patch('/seller/orders/{sellerOrder}/status', [SellerOrderController::class, 'updateStatus'])->middleware('role:seller')->name('seller.orders.status');
     Route::post('/seller/feedback', [SellerFeedbackController::class, 'store'])->middleware('role:seller')->name('seller.feedback.store');
@@ -271,11 +278,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:administrator,
     Route::post('/sellers/{sellerProfile}/suspend', [SellerManagementController::class, 'suspend'])->name('sellers.suspend');
     Route::post('/sellers/{sellerProfile}/reinstate', [SellerManagementController::class, 'reinstate'])->name('sellers.reinstate');
     Route::get('/marketplace-taxonomy', [MarketplaceTaxonomyController::class, 'index'])->name('marketplace-taxonomy.index');
-    Route::get('/pricing', [App\Http\Controllers\Admin\PricingConfigurationController::class, 'index'])->name('pricing.index');
-    Route::put('/pricing/settings', [App\Http\Controllers\Admin\PricingConfigurationController::class, 'updateSettings'])->name('pricing.settings');
-    Route::post('/pricing/zones', [App\Http\Controllers\Admin\PricingConfigurationController::class, 'storeZone'])->name('pricing.zones.store');
-    Route::post('/pricing/zones/{deliveryZone}/toggle', [App\Http\Controllers\Admin\PricingConfigurationController::class, 'toggleZone'])->name('pricing.zones.toggle');
-    Route::put('/pricing/categories/{marketplaceCategory}', [App\Http\Controllers\Admin\PricingConfigurationController::class, 'updateCategory'])->name('pricing.categories.update');
+    Route::get('/pricing', [PricingConfigurationController::class, 'index'])->name('pricing.index');
+    Route::put('/pricing/settings', [PricingConfigurationController::class, 'updateSettings'])->name('pricing.settings');
+    Route::post('/pricing/zones', [PricingConfigurationController::class, 'storeZone'])->name('pricing.zones.store');
+    Route::post('/pricing/zones/{deliveryZone}/toggle', [PricingConfigurationController::class, 'toggleZone'])->name('pricing.zones.toggle');
+    Route::put('/pricing/categories/{marketplaceCategory}', [PricingConfigurationController::class, 'updateCategory'])->name('pricing.categories.update');
     Route::post('/marketplace-taxonomy/categories', [MarketplaceTaxonomyController::class, 'storeCategory'])->name('marketplace-taxonomy.categories.store');
     Route::put('/marketplace-taxonomy/categories/{marketplaceCategory}', [MarketplaceTaxonomyController::class, 'updateCategory'])->name('marketplace-taxonomy.categories.update');
     Route::delete('/marketplace-taxonomy/categories/{marketplaceCategory}', [MarketplaceTaxonomyController::class, 'destroyCategory'])->name('marketplace-taxonomy.categories.destroy');
@@ -292,12 +299,18 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:administrator,
         ->name('marketplace-listings.review');
     Route::get('/seller-applications', [App\Http\Controllers\Admin\SellerApplicationController::class, 'index'])
         ->name('seller-applications.index');
+    Route::get('/seller-profile-updates', [SellerProfileUpdateController::class, 'index'])->name('seller-profile-updates.index');
+    Route::get('/seller-profile-updates/{sellerProfile}/assets/{asset}', [SellerProfileUpdateController::class, 'preview'])->name('seller-profile-updates.assets.preview');
+    Route::post('/seller-profile-updates/{sellerProfile}/approve', [SellerProfileUpdateController::class, 'approve'])->name('seller-profile-updates.approve');
+    Route::post('/seller-profile-updates/{sellerProfile}/reject', [SellerProfileUpdateController::class, 'reject'])->name('seller-profile-updates.reject');
     Route::get('/seller-applications/{sellerProfile}', [App\Http\Controllers\Admin\SellerApplicationController::class, 'show'])
         ->name('seller-applications.show');
     Route::get('/seller-applications/{sellerProfile}/documents/{document}', [App\Http\Controllers\Admin\SellerApplicationController::class, 'downloadDocument'])
         ->name('seller-applications.documents.download');
     Route::get('/seller-applications/{sellerProfile}/documents/{document}/preview', [App\Http\Controllers\Admin\SellerApplicationController::class, 'previewDocument'])
         ->name('seller-applications.documents.preview');
+    Route::get('/seller-applications/{sellerProfile}/brand-assets/{asset}/preview', [App\Http\Controllers\Admin\SellerApplicationController::class, 'previewBrandAsset'])
+        ->name('seller-applications.brand-assets.preview');
     Route::post('/seller-applications/{sellerProfile}/approve', [SellerApplicationDecisionController::class, 'approve'])
         ->name('seller-applications.approve');
     Route::post('/seller-applications/{sellerProfile}/reject', [SellerApplicationDecisionController::class, 'reject'])
