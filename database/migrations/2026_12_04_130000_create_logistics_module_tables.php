@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('marketplace_listings', function (Blueprint $table): void {
+        if (! Schema::hasColumn('marketplace_listings', 'weight_kg')) Schema::table('marketplace_listings', function (Blueprint $table): void {
             $table->decimal('weight_kg', 8, 3)->nullable();
             $table->decimal('package_length_cm', 8, 2)->nullable();
             $table->decimal('package_width_cm', 8, 2)->nullable();
@@ -20,7 +20,7 @@ return new class extends Migration
             $table->json('eligible_delivery_methods')->nullable();
         });
 
-        Schema::table('orders', function (Blueprint $table): void {
+        if (! Schema::hasColumn('orders', 'recipient_name')) Schema::table('orders', function (Blueprint $table): void {
             $table->text('recipient_name')->nullable();
             $table->text('recipient_phone')->nullable();
             $table->text('recipient_email')->nullable();
@@ -31,12 +31,12 @@ return new class extends Migration
             $table->decimal('logistics_markup_total', 12, 2)->default(0);
         });
 
-        Schema::table('seller_orders', function (Blueprint $table): void {
+        if (! Schema::hasColumn('seller_orders', 'delivery_method')) Schema::table('seller_orders', function (Blueprint $table): void {
             $table->string('delivery_method', 24)->default('seller')->index();
             $table->timestamp('seller_ready_at')->nullable();
         });
 
-        Schema::create('seller_pickup_addresses', function (Blueprint $table): void {
+        $this->createTableIfMissing('seller_pickup_addresses', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('seller_profile_id')->constrained()->cascadeOnDelete();
             $table->string('label', 80)->default('Default pickup');
@@ -59,7 +59,7 @@ return new class extends Migration
             $table->index(['seller_profile_id', 'is_default']);
         });
 
-        Schema::create('logistics_quotes', function (Blueprint $table): void {
+        $this->createTableIfMissing('logistics_quotes', function (Blueprint $table): void {
             $table->id();
             $table->uuid('uuid')->unique();
             $table->foreignId('customer_id')->constrained('users')->cascadeOnDelete();
@@ -87,7 +87,7 @@ return new class extends Migration
             $table->index(['customer_id', 'seller_profile_id', 'expires_at']);
         });
 
-        Schema::create('logistics_validated_addresses', function (Blueprint $table): void {
+        $this->createTableIfMissing('logistics_validated_addresses', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('customer_id')->nullable()->constrained('users')->cascadeOnDelete();
             $table->char('address_hash', 64);
@@ -100,7 +100,7 @@ return new class extends Migration
             $table->unique(['customer_id', 'address_hash']);
         });
 
-        Schema::create('logistics_shipments', function (Blueprint $table): void {
+        $this->createTableIfMissing('logistics_shipments', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('seller_order_id')->unique()->constrained()->cascadeOnDelete();
             $table->foreignId('logistics_quote_id')->nullable()->unique()->constrained()->nullOnDelete();
@@ -126,7 +126,7 @@ return new class extends Migration
             $table->index(['provider', 'status', 'updated_at']);
         });
 
-        Schema::create('logistics_shipment_items', function (Blueprint $table): void {
+        $this->createTableIfMissing('logistics_shipment_items', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('logistics_shipment_id')->constrained()->cascadeOnDelete();
             $table->foreignId('order_item_id')->unique()->constrained()->cascadeOnDelete();
@@ -135,19 +135,20 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        Schema::create('logistics_shipment_status_histories', function (Blueprint $table): void {
+        $this->createTableIfMissing('logistics_shipment_status_histories', function (Blueprint $table): void {
             $table->id();
-            $table->foreignId('logistics_shipment_id')->constrained()->cascadeOnDelete();
+            $table->unsignedBigInteger('logistics_shipment_id');
+            $table->foreign('logistics_shipment_id', 'lssh_shipment_fk')->references('id')->on('logistics_shipments')->cascadeOnDelete();
             $table->string('from_status', 40)->nullable();
             $table->string('to_status', 40);
             $table->string('source', 40);
             $table->string('provider_event_id', 128)->nullable();
             $table->timestamp('occurred_at')->index();
             $table->timestamps();
-            $table->index(['logistics_shipment_id', 'occurred_at']);
+            $table->index(['logistics_shipment_id', 'occurred_at'], 'lssh_shipment_occurred_idx');
         });
 
-        Schema::create('logistics_webhook_events', function (Blueprint $table): void {
+        $this->createTableIfMissing('logistics_webhook_events', function (Blueprint $table): void {
             $table->id();
             $table->string('provider', 40);
             $table->string('event_hash', 64)->unique();
@@ -160,7 +161,7 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        Schema::create('logistics_financial_transactions', function (Blueprint $table): void {
+        $this->createTableIfMissing('logistics_financial_transactions', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('order_id')->nullable()->constrained()->nullOnDelete();
             $table->foreignId('seller_order_id')->nullable()->constrained()->nullOnDelete();
@@ -174,6 +175,13 @@ return new class extends Migration
             $table->timestamps();
             $table->index(['order_id', 'transaction_type']);
         });
+    }
+
+    private function createTableIfMissing(string $tableName, \Closure $definition): void
+    {
+        if (! Schema::hasTable($tableName)) {
+            Schema::create($tableName, $definition);
+        }
     }
 
     public function down(): void
