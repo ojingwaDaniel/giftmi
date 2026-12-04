@@ -44,6 +44,7 @@ if (sellerDashboardRoot) {
             type: sellerDashboardRoot.dataset.rejectedListingType || '',
             reviewNotes: sellerDashboardRoot.dataset.rejectedListingNote || '',
         },
+        outOfStockListings: JSON.parse(sellerDashboardRoot.dataset.outOfStockListings || '[]'),
         listingCount: Number(sellerDashboardRoot.dataset.listingCount ?? 0),
         publishedListingCount: Number(sellerDashboardRoot.dataset.publishedListingCount ?? 0),
         businessCategory: sellerDashboardRoot.dataset.businessCategory,

@@ -6,8 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\MarketplaceListing;
 use App\Models\SellerProfile;
 use App\SellerApplicationStatus;
-use Illuminate\Http\Request;
 use Illuminate\Filesystem\FilesystemAdapter;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -111,6 +111,7 @@ class SellerProfileController extends Controller
                 'loginUrl' => route('login'),
                 'registerUrl' => route('register', ['account_type' => 'customer']),
                 'csrfToken' => csrf_token(),
+                'statusMessage' => session('status'),
                 'homeUrl' => route('home'),
                 'cartUrl' => route('cart.index'),
                 'wishlistedListingIds' => $wishlistedListingIds,
@@ -121,6 +122,7 @@ class SellerProfileController extends Controller
                     'description' => $listing->description,
                     'category' => $listing->categoryRecord?->name ?? str($listing->category)->replace('_', ' ')->headline()->toString(),
                     'price' => (float) $listing->price,
+                    'stockQuantity' => (int) $listing->stock_quantity,
                     'currency' => $listing->currency,
                     'durationMinutes' => $listing->duration_minutes,
                     'serviceLocation' => $listing->service_location,

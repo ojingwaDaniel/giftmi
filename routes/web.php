@@ -82,6 +82,7 @@ Route::get('/', function () {
                 'categorySlug' => $listing->category,
                 'occasionIds' => $listing->relationLoaded('occasions') ? $listing->occasions->pluck('id')->all() : [],
                 'price' => $listing->price,
+                'stockQuantity' => (int) $listing->stock_quantity,
                 'durationMinutes' => $listing->duration_minutes,
                 'serviceLocation' => $listing->service_location,
                 'sellerName' => $listing->sellerProfile->business_name,

@@ -38,6 +38,29 @@
                             @if ($listing->availability_notes) <p class="mt-1 text-xs text-[#73776F]">{{ $listing->availability_notes }}</p> @endif
                         @endif
                         <p class="mt-4 border-t border-[#EEE9DF] pt-4 text-xs text-[#89928B]">Submitted by <span class="font-semibold text-[#343A34]">{{ $listing->sellerProfile->business_name }}</span> · {{ $listing->sellerProfile->user->name }} · {{ $listing->submitted_at?->diffForHumans() }}</p>
+                        @if ($listing->previous_submission !== null)
+                            <section class="mt-5 overflow-hidden rounded-2xl border border-[#D9B879]/50 bg-[#FBF8EF]" aria-label="Changes since previous submission">
+                                <div class="border-b border-[#E7E0D2] px-4 py-3">
+                                    <h3 class="text-sm font-bold text-[#183E35]">Changes since the previous review</h3>
+                                    <p class="mt-1 text-xs leading-5 text-[#73776F]">Field-by-field comparison with the last version reviewed by Giftmi.</p>
+                                </div>
+                                @if ($listing->submission_changes !== [])
+                                    <div class="divide-y divide-[#E7E0D2]">
+                                        @foreach ($listing->submission_changes as $change)
+                                            <div class="grid gap-2 px-4 py-3 sm:grid-cols-[9rem_1fr_1fr] sm:gap-4">
+                                                <p class="text-xs font-semibold text-[#53645D]">{{ $change['label'] }}</p>
+                                                <p class="min-w-0 whitespace-pre-wrap break-words text-xs leading-5 text-[#8A4E43]"><span class="mb-1 block text-[10px] font-bold uppercase tracking-wide text-[#89928B]">Previous</span>{{ $change['previous'] }}</p>
+                                                <p class="min-w-0 whitespace-pre-wrap break-words text-xs leading-5 text-[#183E35]"><span class="mb-1 block text-[10px] font-bold uppercase tracking-wide text-[#89928B]">Resubmitted</span>{{ $change['current'] }}</p>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                @else
+                                    <p class="px-4 py-4 text-xs text-[#73776F]">No listing field changes were detected in this submission.</p>
+                                @endif
+                            </section>
+                        @else
+                            <p class="mt-5 rounded-xl border border-[#E7E0D2] bg-[#FAF7EF] px-4 py-3 text-xs leading-5 text-[#73776F]">First submission: there is no earlier reviewed version to compare.</p>
+                        @endif
                         <form class="mt-5 grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end" method="post" action="{{ route('admin.marketplace-listings.review', $listing) }}" data-confirm-action>
                             @csrf
                             <label class="grid gap-2 text-xs font-semibold text-[#343A34]" for="review_notes_{{ $listing->id }}">Review note <span class="font-normal text-[#89928B]">(required when returning a listing)</span>

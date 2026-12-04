@@ -57,13 +57,15 @@ function statusLabel(status) {
                         <div class="flex flex-wrap items-center gap-2">
                             <span class="rounded-full bg-[#F2EEDF] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#6D5B35]">{{ listing.type }}</span>
                             <span class="rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide" :class="listing.status === 'published' ? 'bg-[#EAF2E9] text-[#315D52]' : listing.status === 'rejected' ? 'bg-[#FFF0EC] text-[#A33C32]' : 'bg-[#FBF5E4] text-[#7A622E]'">{{ statusLabel(listing.status) }}</span>
+                            <span v-if="listing.needsRestock" class="rounded-full bg-[#FFF0EC] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[#A33C32]">Sold out · restock for review</span>
                         </div>
                         <h2 class="mt-2 truncate font-serif text-xl text-[#183E35]">{{ listing.title }}</h2>
                         <p class="mt-1 text-xs text-[#89928B]">{{ listing.category }} · {{ formatPrice(listing.price) }}</p>
+                        <p v-if="listing.type === 'product'" class="mt-1 text-xs" :class="listing.needsRestock ? 'font-semibold text-[#A33C32]' : 'text-[#73776F]'">Available quantity: {{ listing.stockQuantity ?? 0 }}</p>
                         <p v-if="listing.reviewNotes" class="mt-2 rounded-xl bg-[#FFF8F4] px-3 py-2 text-xs leading-5 text-[#8A4E43]">Review note: {{ listing.reviewNotes }}</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2 sm:justify-end">
-                        <a v-if="listing.canEdit" :href="listing.editUrl" class="rounded-full border border-[#DCD6C9] px-4 py-2 text-xs font-semibold text-[#183E35] transition hover:border-[#183E35]">Edit</a>
+                        <a v-if="listing.canEdit" :href="listing.editUrl" class="rounded-full border border-[#DCD6C9] px-4 py-2 text-xs font-semibold text-[#183E35] transition hover:border-[#183E35]">{{ listing.needsRestock ? 'Restock & submit' : 'Edit' }}</a>
                         <form v-if="listing.canDelete" method="post" :action="listing.deleteUrl" data-confirm-action data-confirm-title="Delete this listing?" :data-confirm-message="`Delete ‘${listing.title}’? This removes the draft from your seller workspace.`" data-confirm-button="Delete listing" data-confirm-eyebrow="Listing removal" data-confirm-icon="!">
                             <input type="hidden" name="_token" :value="page.csrfToken">
                             <input type="hidden" name="_method" value="DELETE">

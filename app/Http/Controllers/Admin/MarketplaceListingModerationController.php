@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\MarketplaceListingReviewRequest;
 use App\MarketplaceListingStatus;
 use App\Models\MarketplaceListing;
+use App\Services\ListingSubmissionSnapshot;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -19,9 +20,14 @@ class MarketplaceListingModerationController extends Controller
 
         $listings = MarketplaceListing::query()
             ->where('status', MarketplaceListingStatus::PendingReview)
-            ->with('sellerProfile:id,business_name,user_id', 'sellerProfile.user:id,name,email')
+            ->with(['sellerProfile:id,business_name,user_id', 'sellerProfile.user:id,name,email', 'categoryRecord:id,name,slug', 'occasions:id,name'])
             ->latest('submitted_at')
             ->paginate(20);
+
+        $snapshots = app(ListingSubmissionSnapshot::class);
+        $listings->getCollection()->each(function (MarketplaceListing $listing) use ($snapshots): void {
+            $listing->setAttribute('submission_changes', $snapshots->changes($listing->previous_submission, $listing));
+        });
 
         return view('admin.marketplace-listings.index', compact('listings'));
     }
@@ -33,14 +39,19 @@ class MarketplaceListingModerationController extends Controller
         DB::transaction(function () use ($request, $listing): void {
             $listing = MarketplaceListing::query()->lockForUpdate()->findOrFail($listing->id);
             abort_unless($listing->status === MarketplaceListingStatus::PendingReview, 409);
+            $isApproved = $request->validated('decision') === 'publish';
+            $previousSubmission = $isApproved
+                ? null
+                : app(ListingSubmissionSnapshot::class)->capture($listing);
 
             $listing->update([
-                'status' => $request->validated('decision') === 'publish'
+                'status' => $isApproved
                     ? MarketplaceListingStatus::Published
                     : MarketplaceListingStatus::Rejected,
                 'reviewed_by' => $request->user()->id,
                 'reviewed_at' => now(),
                 'review_notes' => $request->validated('review_notes'),
+                'previous_submission' => $previousSubmission,
             ]);
         });
 

@@ -22,6 +22,7 @@ const props = defineProps({
     applicationUrl: { type: String, required: true },
     applicationStatus: { type: String, required: true },
     latestRejectedListing: { type: Object, default: () => ({ title: '', type: '', reviewNotes: '' }) },
+    outOfStockListings: { type: Array, default: () => [] },
     listingCount: { type: Number, required: true },
     publishedListingCount: { type: Number, required: true },
     csrfToken: { type: String, required: true },
@@ -108,6 +109,16 @@ const upcoming = computed(() => [
                 <p class="mt-1 text-sm leading-6"><span class="font-semibold">{{ latestRejectedListing.title }}</span> needs changes before it can appear on Giftmi.</p>
                 <p v-if="latestRejectedListing.reviewNotes" class="mt-2 text-sm leading-6">{{ latestRejectedListing.reviewNotes }}</p>
                 <a :href="listingIndexUrl" class="mt-3 inline-flex text-sm font-semibold underline underline-offset-4">View listing feedback →</a>
+            </section>
+            <section v-if="outOfStockListings.length" class="mt-6 rounded-2xl border border-[#E4D2A9] bg-[#FBF7EA] px-5 py-4 text-[#6D5B35]" role="status" aria-live="polite">
+                <p class="text-sm font-bold">{{ outOfStockListings.length === 1 ? 'A product is out of stock' : `${outOfStockListings.length} products are out of stock` }}</p>
+                <p class="mt-1 text-sm leading-6">Add available quantity and submit the listing for review. Giftmi will review the restock before it becomes available to customers again.</p>
+                <ul class="mt-3 grid gap-2">
+                    <li v-for="listing in outOfStockListings" :key="listing.id" class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/70 px-3 py-2 text-sm">
+                        <span class="font-semibold">{{ listing.title }}</span>
+                        <a :href="listing.editUrl" class="font-semibold text-[#183E35] underline underline-offset-4">Restock & submit for review →</a>
+                    </li>
+                </ul>
             </section>
             <p v-if="!isSellerApproved" class="mt-6 rounded-2xl border px-5 py-4 text-sm leading-6" :class="isSellerRejected ? 'border-[#E4C7C1] bg-[#FFF5F2] text-[#8A392A]' : 'border-[#E4D2A9] bg-[#FBF7EA] text-[#6D5B35]'">{{ applicationStatusMessage }}</p>
 

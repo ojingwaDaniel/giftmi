@@ -5,24 +5,25 @@ namespace App\Models;
 use App\MarketplaceListingStatus;
 use App\MarketplaceListingType;
 use App\Services\ListingImageStorage;
+use Database\Factories\MarketplaceListingFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 #[Fillable([
     'seller_profile_id', 'type', 'title', 'description', 'category', 'price', 'currency',
     'image_path', 'sku', 'stock_quantity', 'duration_minutes', 'service_location',
     'availability_notes', 'status', 'submitted_at', 'reviewed_by', 'reviewed_at', 'review_notes',
-    'image_gallery',
+    'image_gallery', 'previous_submission',
 ])]
 class MarketplaceListing extends Model
 {
-    /** @use HasFactory<\Database\Factories\MarketplaceListingFactory> */
+    /** @use HasFactory<MarketplaceListingFactory> */
     use HasFactory;
 
     protected function casts(): array
@@ -34,6 +35,7 @@ class MarketplaceListing extends Model
             'submitted_at' => 'datetime',
             'reviewed_at' => 'datetime',
             'image_gallery' => 'array',
+            'previous_submission' => 'array',
         ];
     }
 

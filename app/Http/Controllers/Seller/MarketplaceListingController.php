@@ -6,9 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Seller\MarketplaceListingRequest;
 use App\MarketplaceListingStatus;
 use App\Models\MarketplaceCategory;
-use App\Models\MarketplaceOccasion;
 use App\Models\MarketplaceListing;
+use App\Models\MarketplaceOccasion;
 use App\Services\ListingImageStorage;
+use App\Services\ListingSubmissionSnapshot;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +38,8 @@ class MarketplaceListingController extends Controller
             'occasionIds' => $listing->occasions->pluck('id')->all(),
             'price' => $listing->price,
             'status' => $listing->status->value,
+            'stockQuantity' => $listing->stock_quantity,
+            'needsRestock' => $listing->type->value === 'product' && $listing->status === MarketplaceListingStatus::Published && (int) $listing->stock_quantity === 0,
             'reviewNotes' => $listing->review_notes,
             'imageUrl' => $listing->imageUrl(),
             'imageUrls' => $listing->imageUrls(),
@@ -156,6 +159,7 @@ class MarketplaceListingController extends Controller
 
         if ($headers !== $requiredColumns) {
             fclose($handle);
+
             return back()->withErrors(['file' => 'Use the downloaded template with its original column names and order.']);
         }
 
@@ -170,6 +174,7 @@ class MarketplaceListingController extends Controller
             }
             if (count($values) !== count($headers)) {
                 $errors[] = "Row {$rowNumber}: The row has a different number of columns from the template.";
+
                 continue;
             }
             if (count($rows) >= 100) {
@@ -188,6 +193,7 @@ class MarketplaceListingController extends Controller
 
             if (! in_array($type, $allowedTypes, true)) {
                 $errors[] = "Row {$rowNumber}: Type must be product or service supported by this seller.";
+
                 continue;
             }
 
@@ -209,6 +215,7 @@ class MarketplaceListingController extends Controller
                     ->pluck('name')
                     ->implode(', ');
                 $errors[] = "Row {$rowNumber}: '{$categoryInput}' is not an active category for {$type}. Available categories: ".($availableCategories ?: 'none').'.';
+
                 continue;
             }
 
@@ -230,12 +237,14 @@ class MarketplaceListingController extends Controller
                 foreach ($validator->errors()->all() as $message) {
                     $errors[] = "Row {$rowNumber}: {$message}";
                 }
+
                 continue;
             }
 
             $sku = $validator->validated()['sku'] ?? null;
             if ($sku && in_array(mb_strtolower($sku), $seenSkus, true)) {
                 $errors[] = "Row {$rowNumber}: The SKU appears more than once in this file.";
+
                 continue;
             }
             if ($sku) {
@@ -317,11 +326,17 @@ class MarketplaceListingController extends Controller
 
     public function update(MarketplaceListingRequest $request, MarketplaceListing $listing, ListingImageStorage $imageStorage): RedirectResponse
     {
+        $listing->loadMissing(['categoryRecord:id,name,slug', 'occasions:id,name']);
+        $previousSubmission = $listing->previous_submission;
+        if ($previousSubmission === null && in_array($listing->status, [MarketplaceListingStatus::Published, MarketplaceListingStatus::Rejected], true)) {
+            $previousSubmission = app(ListingSubmissionSnapshot::class)->capture($listing);
+        }
+
         $previousImagePaths = collect([$listing->image_path, ...($listing->image_gallery ?? [])])->filter()->all();
         $newImagePaths = $this->storeListingImages($request, $imageStorage);
 
         try {
-            DB::transaction(function () use ($request, $listing, $newImagePaths): void {
+            DB::transaction(function () use ($request, $listing, $newImagePaths, $previousSubmission): void {
                 $listing->update([
                     ...$this->listingAttributes($request),
                     'image_path' => $newImagePaths[0] ?? $listing->image_path,
@@ -333,6 +348,7 @@ class MarketplaceListingController extends Controller
                     'reviewed_by' => null,
                     'reviewed_at' => null,
                     'review_notes' => $request->boolean('submit_for_review') ? null : $listing->review_notes,
+                    'previous_submission' => $previousSubmission,
                 ]);
                 $listing->occasions()->sync($request->validated('occasions', []));
             });

@@ -19,43 +19,61 @@ class CartItemController extends Controller
     public function store(Request $request, MarketplaceListing $listing): RedirectResponse|JsonResponse
     {
         $this->ensurePurchasable($listing, $request->user());
+        $buyNow = $request->boolean('buy_now');
+
+        if ($listing->type === MarketplaceListingType::Product && $listing->stock_quantity < 1) {
+            return $this->stockConflict($request, 'This item is currently sold out.');
+        }
 
         if ($request->user()?->canShop()) {
             $cart = $request->user()->customerCart()->firstOrCreate();
 
-            DB::transaction(function () use ($cart, $listing): void {
+            $added = DB::transaction(function () use ($cart, $listing, $buyNow): bool {
                 $cart = CustomerCart::query()->lockForUpdate()->findOrFail($cart->id);
                 $item = $cart->items()->where('marketplace_listing_id', $listing->id)->lockForUpdate()->first();
                 $quantity = $listing->type === MarketplaceListingType::Product
-                    ? ($item?->quantity ?? 0) + 1
+                    ? ($buyNow ? min(max(1, (int) ($item?->quantity ?? 1)), $listing->stock_quantity) : ($item?->quantity ?? 0) + 1)
                     : 1;
-                abort_if($listing->type === MarketplaceListingType::Product && $quantity > $listing->stock_quantity, 409, 'There is not enough stock for that quantity.');
+                if ($listing->type === MarketplaceListingType::Product && $quantity > $listing->stock_quantity) {
+                    return false;
+                }
 
                 if ($item) {
-                    $item->update(['quantity' => $quantity]);
+                    if ((int) $item->quantity !== $quantity) {
+                        $item->update(['quantity' => $quantity]);
+                    }
 
-                    return;
+                    return true;
                 }
 
                 $cart->items()->create([
                     'marketplace_listing_id' => $listing->id,
                     'quantity' => $quantity,
                 ]);
+
+                return true;
             });
+            if (! $added) {
+                return $this->stockConflict($request, 'There is not enough stock remaining for another item.');
+            }
         } else {
             $guestCart = $request->session()->get('guest_cart', []);
             $guestCart = is_array($guestCart) ? $guestCart : [];
             $listingKey = (string) $listing->id;
             $quantity = $listing->type === MarketplaceListingType::Product
-                ? ((int) ($guestCart[$listingKey] ?? 0)) + 1
+                ? ($buyNow
+                    ? min(max(1, (int) ($guestCart[$listingKey] ?? 1)), $listing->stock_quantity)
+                    : ((int) ($guestCart[$listingKey] ?? 0)) + 1)
                 : 1;
-            abort_if($listing->type === MarketplaceListingType::Product && $quantity > $listing->stock_quantity, 409, 'There is not enough stock for that quantity.');
+            if ($listing->type === MarketplaceListingType::Product && $quantity > $listing->stock_quantity) {
+                return $this->stockConflict($request, 'There is not enough stock remaining for another item.');
+            }
 
             $guestCart[$listingKey] = $quantity;
             $request->session()->put('guest_cart', $guestCart);
         }
 
-        if ($request->boolean('buy_now')) {
+        if ($buyNow) {
             return redirect()->route('checkout');
         }
 
@@ -129,7 +147,15 @@ class CartItemController extends Controller
             404,
         );
         abort_if($buyer?->sellerProfile?->is($listing->sellerProfile) ?? false, 403, 'You cannot purchase your own listing.');
-        abort_if($listing->type === MarketplaceListingType::Product && $listing->stock_quantity < 1, 409);
+    }
+
+    private function stockConflict(Request $request, string $message): RedirectResponse|JsonResponse
+    {
+        if ($request->expectsJson()) {
+            return response()->json(['message' => $message], 409);
+        }
+
+        return back()->with('status', $message.' Your bag was not changed.');
     }
 
     private function cartCount(Request $request): int

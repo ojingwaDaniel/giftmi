@@ -24,12 +24,25 @@ class DashboardController extends Controller
                 'reviewNotes' => $latestListing->review_notes,
             ]
             : null;
+        $outOfStockListings = $sellerProfile->listings()
+            ->where('status', MarketplaceListingStatus::Published)
+            ->where('type', 'product')
+            ->where('stock_quantity', 0)
+            ->latest('updated_at')
+            ->get(['id', 'title'])
+            ->map(fn ($listing): array => [
+                'id' => $listing->id,
+                'title' => $listing->title,
+                'editUrl' => route('seller.listings.edit', $listing),
+            ])
+            ->all();
 
         return view('seller.dashboard', [
             'sellerProfile' => $sellerProfile,
             'listingCount' => $listingCount,
             'publishedListingCount' => $publishedListingCount,
             'latestRejectedListing' => $latestRejectedListing,
+            'outOfStockListings' => $outOfStockListings,
             'ordersCount' => $sellerProfile->sellerOrders()->whereHas('order', fn ($query) => $query->where('payment_status', 'paid'))->count(),
             'newOrdersCount' => $sellerProfile->sellerOrders()->whereNull('seller_viewed_at')->whereHas('order', fn ($query) => $query->where('payment_status', 'paid'))->count(),
             'listingIndexUrl' => route('seller.listings.index'),
