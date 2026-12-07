@@ -50,6 +50,7 @@ class DashboardController extends Controller
             'payoutUrl' => route('seller.payouts.index'),
             'applicationUrl' => route('seller.application.create'),
             'profileSettingsUrl' => route('seller.profile.edit'),
+            'publicProfileUrl' => route('marketplace.sellers.show', $sellerProfile),
         ]);
     }
 }

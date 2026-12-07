@@ -25,6 +25,21 @@ function showFeedback(message, isError = false) {
     }, 2800);
 }
 
+async function shareProfile() {
+    const shareData = { title: props.page.name + ' on Giftmi', text: 'Explore ' + props.page.name + ' on Giftmi.', url: props.page.profileUrl };
+    try {
+        if (navigator.share) await navigator.share(shareData);
+        else if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(props.page.profileUrl);
+            showFeedback('Storefront link copied. Share it with your customers.');
+        } else {
+            window.prompt('Copy this seller profile link to share:', props.page.profileUrl);
+        }
+    } catch (error) {
+        if (error?.name !== 'AbortError') showFeedback('Could not share the link. You can copy it from the page address.', true);
+    }
+}
+
 async function toggleFollow() {
     if (isUpdatingFollow.value) return;
     isUpdatingFollow.value = true;
@@ -94,7 +109,7 @@ async function toggleWishlist(listing) {
     <main class="min-h-screen bg-[#FAF7EF]">
         <header class="border-b border-[#E7E0D2] bg-white/75">
             <div class="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8">
-                <a :href="page.homeUrl" class="font-serif text-xl font-semibold tracking-tight text-[#183E35]">Giftmi</a>
+                <a :href="page.homeUrl" class="inline-flex shrink-0 items-center rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D9B879]" aria-label="Giftmi home"><img :src="page.giftmiLogoUrl" alt="Giftmi" class="h-10 w-44 object-contain object-left sm:h-11 sm:w-48"></a>
                 <div class="flex items-center gap-4"><a :href="page.homeUrl" class="text-xs font-semibold text-[#53645D] hover:text-[#183E35]">Marketplace</a><a :href="page.cartUrl" class="rounded-full border border-[#DCD6C9] px-4 py-2 text-xs font-semibold text-[#183E35] hover:border-[#183E35]">Your bag →</a></div>
             </div>
         </header>
@@ -103,16 +118,19 @@ async function toggleWishlist(listing) {
 
         <section class="mx-auto max-w-7xl px-5 pb-8 pt-7 sm:px-8 sm:pt-10">
             <div class="relative isolate overflow-hidden rounded-[2rem] border border-[#E7E0D2] bg-[#183E35] text-white">
-                <img v-if="page.bannerUrl && !bannerUnavailable" :src="page.bannerUrl" :alt="`${page.name} banner`" class="absolute inset-0 -z-20 size-full object-cover opacity-35" @error="bannerUnavailable = true">
-                <div class="absolute inset-0 -z-10 bg-gradient-to-r from-[#12352E]/95 via-[#183E35]/85 to-[#183E35]/40"></div>
-                <div class="relative flex min-h-64 flex-col justify-end gap-5 p-6 sm:min-h-80 sm:flex-row sm:items-end sm:justify-between sm:p-10">
+                <img v-if="page.bannerUrl && !bannerUnavailable" :src="page.bannerUrl" :alt="page.name + ' banner'" class="absolute inset-y-0 right-0 -z-20 h-full w-full object-cover opacity-60 sm:w-[62%]" @error="bannerUnavailable = true">
+                <div class="absolute inset-0 -z-10 bg-gradient-to-r from-[#12352E] via-[#183E35]/95 to-[#183E35]/40"></div>
+                <div class="relative flex min-h-72 flex-col justify-end gap-6 p-6 sm:min-h-80 sm:flex-row sm:items-end sm:justify-between sm:p-10">
                     <div class="flex items-end gap-4 sm:gap-6">
                         <img v-if="page.logoUrl && !logoUnavailable" :src="page.logoUrl" :alt="`${page.name} business logo`" class="size-20 rounded-2xl border border-white/30 bg-white object-contain p-1 shadow-lg sm:size-24" @error="logoUnavailable = true">
                         <span v-else class="grid size-20 place-items-center rounded-2xl border border-white/20 bg-white/10 font-serif text-4xl text-[#D9B879] sm:size-24">{{ firstInitial }}</span>
                         <div class="pb-1"><p class="text-[10px] font-bold uppercase tracking-[.2em] text-[#E7C98F]">Giftmi seller · {{ page.category }}</p><h1 class="mt-2 font-serif text-3xl leading-tight tracking-tight sm:text-5xl">{{ page.name }}</h1><p class="mt-2 text-xs text-white/75">{{ page.listingCount }} {{ page.listingCount === 1 ? 'offering' : 'offerings' }} available</p><p class="mt-2 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-medium text-white/85"><span aria-hidden="true">⌖</span>{{ page.city || 'Location not listed' }}{{ page.state ? `, ${page.state}` : '' }}</p></div>
                     </div>
-                    <button v-if="page.isCustomer" type="button" class="inline-flex w-fit items-center justify-center gap-2 rounded-full bg-[#D9B879] px-5 py-3 text-sm font-semibold text-[#183E35] transition hover:bg-[#E7C98F] disabled:cursor-wait disabled:opacity-70" :disabled="isUpdatingFollow" :aria-pressed="isFollowing" @click="toggleFollow">{{ isUpdatingFollow ? 'Updating…' : isFollowing ? 'Following ✓' : 'Follow seller +' }}</button>
-                    <div v-else class="flex gap-2"><a :href="page.loginUrl" class="inline-flex w-fit items-center justify-center rounded-full bg-[#D9B879] px-5 py-3 text-sm font-semibold text-[#183E35] transition hover:bg-[#E7C98F]">Sign in to follow</a><a :href="page.registerUrl" class="hidden rounded-full border border-white/35 px-5 py-3 text-sm font-semibold text-white hover:bg-white/10 sm:inline-flex">Join Giftmi</a></div>
+                    <div class="flex flex-wrap gap-2 sm:pb-1">
+                        <button type="button" class="inline-flex w-fit items-center justify-center rounded-full border border-white/30 bg-white/10 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/15" @click="shareProfile">Share profile ↗</button>
+                        <button v-if="page.isCustomer" type="button" class="inline-flex w-fit items-center justify-center gap-2 rounded-full bg-[#D9B879] px-5 py-3 text-sm font-semibold text-[#183E35] transition hover:bg-[#E7C98F] disabled:cursor-wait disabled:opacity-70" :disabled="isUpdatingFollow" :aria-pressed="isFollowing" @click="toggleFollow">{{ isUpdatingFollow ? 'Updating…' : isFollowing ? 'Following ✓' : 'Follow seller +' }}</button>
+                        <div v-else class="flex gap-2"><a :href="page.loginUrl" class="inline-flex w-fit items-center justify-center rounded-full bg-[#D9B879] px-5 py-3 text-sm font-semibold text-[#183E35] transition hover:bg-[#E7C98F]">Sign in to follow</a><a :href="page.registerUrl" class="hidden rounded-full border border-white/35 px-5 py-3 text-sm font-semibold text-white hover:bg-white/10 sm:inline-flex">Join Giftmi</a></div>
+                    </div>
                 </div>
             </div>
 

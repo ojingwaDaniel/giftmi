@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import SellerWorkspaceLayout from './SellerWorkspaceLayout.vue';
 
 const props = defineProps({
@@ -13,6 +13,7 @@ const props = defineProps({
     ordersUrl: { type: String, required: true },
     payoutUrl: { type: String, required: true },
     profileSettingsUrl: { type: String, required: true },
+    publicProfileUrl: { type: String, required: true },
     ordersCount: { type: Number, required: true },
     newOrdersCount: { type: Number, default: 0 },
     feedbackUrl: { type: String, default: '' },
@@ -29,6 +30,21 @@ const props = defineProps({
 });
 
 const firstName = computed(() => props.ownerName.trim().split(/\s+/)[0] || 'there');
+const shareMessage = ref('');
+async function shareStorefront() {
+    const shareData = { title: props.businessName + ' on Giftmi', text: 'Explore ' + props.businessName + ' on Giftmi.', url: props.publicProfileUrl };
+    try {
+        if (navigator.share) await navigator.share(shareData);
+        else if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(props.publicProfileUrl);
+            shareMessage.value = 'Storefront link copied. Share it with your customers.';
+        } else {
+            window.prompt('Copy your storefront link to share it with customers:', props.publicProfileUrl);
+        }
+    } catch (error) {
+        if (error?.name !== 'AbortError') shareMessage.value = 'Could not share the link. You can copy it from your storefront page address.';
+    }
+}
 const isSellerApproved = computed(() => props.applicationStatus === 'approved');
 const isSellerRejected = computed(() => props.applicationStatus === 'rejected');
 const isSellerSuspended = computed(() => props.applicationStatus === 'suspended');
@@ -56,6 +72,7 @@ const workspacePage = {
     ordersUrl: props.ordersUrl,
     payoutUrl: props.payoutUrl,
     profileSettingsUrl: props.profileSettingsUrl,
+    publicProfileUrl: props.publicProfileUrl,
     applicationUrl: props.applicationUrl,
     csrfToken: props.csrfToken,
     newOrdersCount: props.newOrdersCount,
@@ -101,8 +118,9 @@ const upcoming = computed(() => [
                     <h1 class="mt-3 font-serif text-4xl leading-tight tracking-tight text-[#183E35] sm:text-5xl">Good to see you, {{ firstName }}.</h1>
                     <p class="mt-3 text-sm leading-6 text-[#73776F]">A calm place to grow <span class="font-semibold text-[#343A34]">{{ businessName }}</span> · {{ businessCategory }}.</p>
                 </div>
-                <span class="inline-flex w-fit items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-semibold" :class="isSellerApproved ? 'border-[#D9B879]/60 bg-[#FBF8EF] text-[#6D5B35]' : 'border-[#E4D2A9] bg-[#FBF7EA] text-[#6D5B35]'"><span class="size-1.5 rounded-full bg-[#9C8144]"></span> {{ applicationStatusLabel }}</span>
+                <div class="flex flex-wrap items-center gap-2"><span class="inline-flex w-fit items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-semibold" :class="isSellerApproved ? 'border-[#D9B879]/60 bg-[#FBF8EF] text-[#6D5B35]' : 'border-[#E4D2A9] bg-[#FBF7EA] text-[#6D5B35]'"><span class="size-1.5 rounded-full bg-[#9C8144]"></span> {{ applicationStatusLabel }}</span><button v-if="isSellerApproved" class="inline-flex items-center gap-2 rounded-full border border-[#DCD6C9] bg-white px-4 py-2 text-xs font-semibold text-[#183E35] transition hover:border-[#183E35]" type="button" @click="shareStorefront">Share storefront ↗</button></div>
             </div>
+            <p v-if="shareMessage" class="mt-3 text-xs text-[#315D52]" role="status">{{ shareMessage }}</p>
 
             <section v-if="hasRejectedListing" class="mt-6 rounded-2xl border border-[#E4C7C1] bg-[#FFF5F2] px-5 py-4 text-[#8A392A]" role="alert" aria-live="polite">
                 <p class="text-sm font-bold">Your latest {{ rejectedListingKind }} was not approved</p>

@@ -11,9 +11,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Support\Str;
 
 #[Fillable([
-    'user_id', 'business_name', 'business_description', 'business_category', 'business_type',
+    'user_id', 'business_name', 'public_slug', 'business_description', 'business_category', 'business_type',
     'business_address', 'business_city', 'business_state', 'business_phone', 'business_registration_number', 'business_logo_path', 'payout_bank_code', 'payout_bank_name', 'payout_account_name', 'payout_account_number', 'payout_details_verified_at', 'payout_recipient_code',
     'business_banner_path', 'status', 'reviewed_by', 'reviewed_at', 'review_notes',
     'pending_profile_changes', 'profile_update_status', 'profile_update_submitted_at',
@@ -23,6 +24,41 @@ class SellerProfile extends Model
 {
     /** @use HasFactory<SellerProfileFactory> */
     use HasFactory;
+
+    protected static function booted(): void
+    {
+        static::created(function (self $profile): void {
+            if (! $profile->public_slug) {
+                $profile->forceFill([
+                    'public_slug' => (Str::slug($profile->business_name) ?: 'seller').'-'.$profile->getKey(),
+                ])->saveQuietly();
+            }
+        });
+
+        static::saving(function (self $profile): void {
+            if ($profile->exists && ($profile->isDirty('business_name') || ! $profile->public_slug)) {
+                $profile->public_slug = (Str::slug($profile->business_name) ?: 'seller').'-'.$profile->getKey();
+            }
+        });
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'public_slug';
+    }
+
+    public function resolveRouteBinding($value, $field = null): ?self
+    {
+        $field ??= $this->getRouteKeyName();
+        $profile = $this->resolveRouteBindingQuery($this, $value, $field)->first();
+
+        // Keep previously shared /makers/{id} links working.
+        if (! $profile && $field === 'public_slug' && ctype_digit((string) $value)) {
+            $profile = $this->resolveRouteBindingQuery($this, $value, 'id')->first();
+        }
+
+        return $profile;
+    }
 
     protected function casts(): array
     {

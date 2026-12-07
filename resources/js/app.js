@@ -33,6 +33,7 @@ if (sellerDashboardRoot) {
         ordersUrl: sellerDashboardRoot.dataset.ordersUrl,
         payoutUrl: sellerDashboardRoot.dataset.payoutUrl,
         profileSettingsUrl: sellerDashboardRoot.dataset.profileSettingsUrl,
+        publicProfileUrl: sellerDashboardRoot.dataset.publicProfileUrl,
         ordersCount: Number(sellerDashboardRoot.dataset.ordersCount ?? 0),
         newOrdersCount: Number(sellerDashboardRoot.dataset.newOrdersCount ?? 0),
         feedbackUrl: sellerDashboardRoot.dataset.feedbackUrl,

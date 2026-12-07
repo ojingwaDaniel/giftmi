@@ -96,6 +96,8 @@ class SellerProfileController extends Controller
         return view('marketplace.sellers.show', [
             'page' => [
                 'sellerId' => $sellerProfile->id,
+                'profileUrl' => route('marketplace.sellers.show', $sellerProfile),
+                'giftmiLogoUrl' => asset('images/giftmi-wordmark.svg'),
                 'name' => $sellerProfile->business_name,
                 'description' => $sellerProfile->business_description,
                 'category' => $sellerProfile->businessCategory?->name ?? str($sellerProfile->business_category)->replace('-', ' ')->headline()->toString(),
