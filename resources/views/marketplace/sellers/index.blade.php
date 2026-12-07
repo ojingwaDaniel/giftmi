@@ -10,7 +10,9 @@
 <body class="min-h-screen bg-[#FAF7EF] font-sans text-[#242824] antialiased">
     <header class="border-b border-[#E7E0D2] bg-white/85">
         <div class="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-8">
-            <a href="{{ route('home') }}" class="font-serif text-xl font-semibold tracking-tight text-[#183E35]">Giftmi</a>
+            <a href="{{ route('home') }}" class="inline-flex shrink-0 items-center rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#D9B879]" aria-label="Giftmi home">
+                <img src="{{ asset('images/giftmi-wordmark.svg') }}" alt="Giftmi" class="h-10 w-44 object-contain object-left sm:h-11 sm:w-48">
+            </a>
             <nav class="flex items-center gap-3 text-sm font-medium text-[#53645D]" aria-label="Main navigation">
                 <a href="{{ route('home') }}" class="rounded-full px-4 py-2 transition hover:bg-[#F2EEDF]">Marketplace</a>
                 <a href="{{ route('cart.index') }}" class="rounded-full border border-[#D9B879] px-4 py-2 text-[#183E35] transition hover:bg-[#F2EEDF]">Your bag →</a>
