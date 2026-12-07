@@ -10,6 +10,15 @@ use Illuminate\Validation\Rule;
 
 class MarketplaceListingRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        $methods = $this->input('eligible_delivery_methods');
+
+        if (is_array($methods)) {
+            $this->merge(['eligible_delivery_methods' => array_values(array_intersect($methods, ['shipbubble', 'seller']))]);
+        }
+    }
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -84,8 +93,8 @@ class MarketplaceListingRequest extends FormRequest
             'is_perishable' => ['exclude_unless:type,product', 'sometimes', 'boolean'],
             'shipping_category_id' => ['exclude_unless:type,product', 'nullable', 'integer', 'min:1'],
             'preparation_minutes' => ['exclude_unless:type,product', 'nullable', 'integer', 'min:0', 'max:10080'],
-            'eligible_delivery_methods' => ['exclude_unless:type,product', 'nullable', 'array', 'max:3'],
-            'eligible_delivery_methods.*' => ['string', Rule::in(['shipbubble', 'seller', 'pickup'])],
+            'eligible_delivery_methods' => ['exclude_unless:type,product', 'nullable', 'array', 'max:2'],
+            'eligible_delivery_methods.*' => ['string', Rule::in(['shipbubble', 'seller'])],
             'submit_for_review' => ['sometimes', 'boolean'],
         ];
     }

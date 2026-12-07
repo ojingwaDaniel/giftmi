@@ -63,8 +63,9 @@ class CheckoutController extends Controller
         $zone = $zones->first(fn (DeliveryZone $candidate): bool => strcasecmp(trim($candidate->state), trim((string) $customer->state)) === 0);
 
         $pricingSettings = \App\Models\MarketplacePricingSetting::query()->pluck('value', 'key');
-        $configuredMethods = config('logistics.enabled') ? array_map('trim', explode(',', (string) ($pricingSettings['logistics_enabled_methods'] ?? implode(',', config('logistics.enabled_methods', ['seller']))))) : ['seller'];
-        $effectiveMethods = array_values(array_intersect(config('logistics.enabled') ? config('logistics.enabled_methods', ['seller']) : ['seller'], $configuredMethods));
+        $supportedMethods = array_values(array_intersect(['seller', 'shipbubble'], config('logistics.enabled_methods', ['seller'])));
+        $configuredMethods = config('logistics.enabled') ? array_map('trim', explode(',', (string) ($pricingSettings['logistics_enabled_methods'] ?? implode(',', $supportedMethods)))) : ['seller'];
+        $effectiveMethods = array_values(array_intersect(config('logistics.enabled') ? $supportedMethods : ['seller'], $configuredMethods));
         return view('checkout.index', [
             'customer' => $customer,
             'items' => $items,
@@ -97,12 +98,12 @@ class CheckoutController extends Controller
 
         $hasProducts = $items->contains(fn (array $item): bool => $item['listing']->type === MarketplaceListingType::Product);
         $hasServices = $items->contains(fn (array $item): bool => $item['listing']->type === MarketplaceListingType::Service);
-        $requestedMethod = $request->input('delivery_method', 'seller');
-        $needsAddress = $hasProducts && $requestedMethod !== 'pickup';
+        $needsAddress = $hasProducts;
         $currentSettings = \App\Models\MarketplacePricingSetting::query()->pluck('value', 'key');
-        $configuredDeliveryMethods = array_map('trim', explode(',', (string) ($currentSettings['logistics_enabled_methods'] ?? implode(',', config('logistics.enabled_methods', ['seller'])))));
+        $supportedMethods = array_values(array_intersect(['seller', 'shipbubble'], config('logistics.enabled_methods', ['seller'])));
+        $configuredDeliveryMethods = array_map('trim', explode(',', (string) ($currentSettings['logistics_enabled_methods'] ?? implode(',', $supportedMethods))));
         $allowedDeliveryMethods = config('logistics.enabled')
-            ? array_values(array_intersect(config('logistics.enabled_methods', ['seller']), $configuredDeliveryMethods))
+            ? array_values(array_intersect($supportedMethods, $configuredDeliveryMethods))
             : ['seller'];
         $minimumDeliveryDate = now()->addHours($hasServices ? 120 : ($hasProducts ? 48 : 120));
         $validated = $request->validate([
@@ -178,9 +179,6 @@ class CheckoutController extends Controller
             $quote['base_shipping'] = round($logisticsTotal + $selectedMarkup + array_sum(array_column($quote['items'], 'delivery_surcharge')), 2);
             $quote['shipping'] = round($quote['base_shipping'] + $quote['rush_delivery_fee'], 2);
             $quote['total'] = round($quote['subtotal'] + $quote['shipping'] + $quote['service_fee'], 2);
-        } elseif ($deliveryMethod === 'pickup') {
-            $quote['shipping'] = $quote['base_shipping'] = $quote['rush_delivery_fee'] = 0.0;
-            $quote['total'] = round($quote['subtotal'] + $quote['service_fee'], 2);
         }
         $reference = 'MV-'.Str::upper(Str::random(18));
 

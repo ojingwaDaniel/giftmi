@@ -265,7 +265,7 @@ class MarketplaceListingController extends Controller
             }
 
             $validatedRow = $validator->validated();
-            $validatedRow['eligible_delivery_methods'] = collect(explode('|', (string) ($validatedRow['eligible_delivery_methods'] ?? 'seller')))->map(fn ($method) => trim($method))->filter()->unique()->values()->all();
+            $validatedRow['eligible_delivery_methods'] = collect(explode('|', (string) ($validatedRow['eligible_delivery_methods'] ?? 'seller')))->map(fn ($method) => trim($method))->filter(fn ($method) => in_array($method, ['seller', 'shipbubble'], true))->unique()->values()->all();
             foreach (['is_fragile', 'is_perishable'] as $flag) {
                 $validatedRow[$flag] = in_array(Str::lower((string) ($validatedRow[$flag] ?? '0')), ['1', 'yes', 'true'], true);
             }

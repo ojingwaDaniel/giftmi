@@ -20,23 +20,48 @@ class ProfileSettingsController extends Controller
     public function edit(Request $request): View
     {
         $profile = $this->approvedProfile($request);
-
-        return view('seller.profile-settings', [
-            'profile' => $profile,
-            'categories' => MarketplaceCategory::query()->where('is_active', true)->whereIn('category_type', ['seller', 'both'])->orderBy('name')->get(['name', 'slug']),
+        $profileFields = [
+            'business_name', 'business_description', 'business_category', 'business_type',
+            'business_address', 'business_city', 'business_state', 'business_phone', 'business_registration_number',
+        ];
+        $categories = MarketplaceCategory::query()
+            ->where('is_active', true)
+            ->whereIn('category_type', ['seller', 'both'])
+            ->orderBy('name')
+            ->get(['name', 'slug']);
+        $urls = [
+            'dashboard' => route('seller.dashboard'),
+            'profileSettings' => route('seller.profile.edit'),
+            'listingIndex' => route('seller.listings.index'),
+            'orders' => route('seller.orders.index'),
+            'payout' => route('seller.payouts.index'),
+            'customerOrders' => route('customer.dashboard').'#orders',
+            'application' => route('seller.application.create'),
+            'home' => route('home'),
+            'logout' => route('logout'),
+            'update' => route('seller.profile.update'),
+            'activeLogo' => $profile->business_logo_path ? route('seller.profile.asset', 'logo') : null,
+            'activeBanner' => $profile->business_banner_path ? route('seller.profile.asset', 'banner') : null,
+            'pendingLogo' => data_get($profile->pending_profile_changes, 'business_logo_path') ? route('seller.profile.asset', 'pending-logo') : null,
+            'pendingBanner' => data_get($profile->pending_profile_changes, 'business_banner_path') ? route('seller.profile.asset', 'pending-banner') : null,
+        ];
+        $settingsPage = [
+            'profile' => $profile->only($profileFields),
+            'old' => collect($profileFields)->mapWithKeys(fn (string $field): array => [$field => old($field)])->all(),
+            'pending' => $profile->pending_profile_changes,
+            'updateStatus' => $profile->profile_update_status,
+            'reviewNotes' => $profile->profile_update_notes,
+            'submittedAt' => $profile->profile_update_submitted_at?->format('M j, Y · g:i a'),
+            'categories' => $categories->map(fn (MarketplaceCategory $category): array => ['name' => $category->name, 'slug' => $category->slug])->values(),
             'states' => config('marketplace.states'),
-            'dashboardUrl' => route('seller.dashboard'),
-            'profileSettingsUrl' => route('seller.profile.edit'),
-            'listingIndexUrl' => route('seller.listings.index'),
-            'ordersUrl' => route('seller.orders.index'),
-            'payoutUrl' => route('seller.payouts.index'),
-            'customerOrdersUrl' => route('customer.dashboard').'#orders',
-            'applicationUrl' => route('seller.application.create'),
-            'homeUrl' => route('home'),
-            'logoutUrl' => route('logout'),
-            'logoUrl' => asset('images/giftmi-wordmark.svg'),
+            'urls' => $urls,
+            'businessName' => $profile->business_name,
             'csrfToken' => csrf_token(),
-        ]);
+            'statusMessage' => session('status'),
+            'errors' => session('errors')?->getBag('default')->all() ?? [],
+        ];
+
+        return view('seller.profile-settings', compact('settingsPage'));
     }
 
     public function update(Request $request): RedirectResponse

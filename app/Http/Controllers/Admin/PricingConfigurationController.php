@@ -51,7 +51,7 @@ class PricingConfigurationController extends Controller
     public function updateLogistics(Request $request): RedirectResponse
     {
         $this->authorizeManagement($request);
-        $allowed = config('logistics.enabled_methods', ['seller', 'pickup']);
+        $allowed = array_values(array_intersect(['seller', 'shipbubble'], config('logistics.enabled_methods', ['seller', 'shipbubble'])));
         $validated = $request->validate([
             'logistics_markup_percent' => ['required', 'numeric', 'min:0', 'max:100'],
             'logistics_handling_fee' => ['required', 'numeric', 'min:0', 'max:100000'],

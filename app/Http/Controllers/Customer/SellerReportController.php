@@ -7,7 +7,6 @@ use App\Models\SellerOrder;
 use App\Models\SupportTicket;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
 class SellerReportController extends Controller
 {
@@ -22,8 +21,18 @@ class SellerReportController extends Controller
             404,
         );
 
+        $reasons = [
+            'damaged_item' => 'Item arrived damaged',
+            'wrong_or_missing_item' => 'Wrong or missing item',
+            'not_as_described' => 'Item or service was not as described',
+            'service_not_delivered' => 'Service was not delivered',
+            'delivery_problem' => 'Delivery was late or not completed',
+            'seller_communication' => 'Seller communication or conduct',
+            'other' => 'Other issue with this order',
+        ];
+
         $validated = $request->validate([
-            'reason' => ['required', 'string', 'in:product_quality,delivery,communication,other'],
+            'reason' => ['required', 'string', 'in:'.implode(',', array_keys($reasons))],
             'message' => ['required', 'string', 'min:10', 'max:5000'],
         ]);
 
@@ -32,7 +41,7 @@ class SellerReportController extends Controller
             'order_id' => $sellerOrder->order_id,
             'seller_profile_id' => $sellerOrder->seller_profile_id,
             'type' => 'seller_report',
-            'subject' => 'Seller report · '.Str::headline($validated['reason']),
+            'subject' => 'Order issue · '.$reasons[$validated['reason']],
             'message' => $validated['message'],
             'status' => 'open',
         ]);

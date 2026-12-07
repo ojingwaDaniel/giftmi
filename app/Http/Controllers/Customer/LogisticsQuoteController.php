@@ -75,7 +75,7 @@ class LogisticsQuoteController extends Controller
                     }
                     $packageItems[] = ['name' => $listing->title, 'description' => Str::limit($listing->description, 250), 'unit_weight' => (float) $listing->weight_kg, 'unit_amount' => (float) $listing->price, 'quantity' => (int) $cartItem->quantity];
                 }
-                if ($packageItems === []) { $groups[] = ['seller_id' => $sellerId, 'seller' => $profile->business_name, 'error' => 'This seller offers seller delivery or customer pickup only.', 'options' => []]; continue; }
+                if ($packageItems === []) { $groups[] = ['seller_id' => $sellerId, 'seller' => $profile->business_name, 'error' => 'This seller has not enabled Shipbubble courier for the products in your bag.', 'options' => []]; continue; }
                 $first = $sellerItems->first()->listing;
                 if ($sellerItems->pluck('listing.shipping_category_id')->unique()->count() > 1) {
                     throw ValidationException::withMessages(['shipping' => "{$profile->business_name} has products from different courier categories. Split these items into separate orders to get accurate courier pricing."]);

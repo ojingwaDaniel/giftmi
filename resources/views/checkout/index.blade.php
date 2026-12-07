@@ -34,7 +34,7 @@
                         <label class="text-xs font-semibold text-[#53645D]">State<select id="delivery-state" name="state" required autocomplete="address-level1" class="mt-2 w-full rounded-xl border border-[#DDD7C9] bg-[#FCFBF8] px-4 py-3 text-sm text-[#242824] outline-none focus:border-[#183E35] focus:ring-2 focus:ring-[#183E35]/10"><option value="">Select state</option>@foreach ($states as $state)<option value="{{ $state }}" @selected(old('state', $customer->state) === $state)>{{ $state }}</option>@endforeach</select></label>
                         <label class="text-xs font-semibold text-[#53645D]">Postcode <span class="font-normal text-[#89928B]">(optional)</span><input name="postal_code" value="{{ old('postal_code', $customer->postal_code) }}" autocomplete="postal-code" class="mt-2 w-full rounded-xl border border-[#DDD7C9] bg-[#FCFBF8] px-4 py-3 text-sm text-[#242824] outline-none focus:border-[#183E35] focus:ring-2 focus:ring-[#183E35]/10"></label>
                         @if ($hasProducts)
-                            <label class="text-xs font-semibold text-[#53645D]">Delivery method<select id="delivery-method" name="delivery_method" required class="mt-2 w-full rounded-xl border border-[#DDD7C9] bg-[#FCFBF8] px-4 py-3 text-sm">@foreach($deliveryMethods as $method)<option value="{{ $method }}" @selected(old('delivery_method', 'seller') === $method)>{{ ['seller'=>'Seller-managed delivery','pickup'=>'Customer pickup','shipbubble'=>'Shipbubble courier'][$method] ?? $method }}</option>@endforeach</select></label>
+                            <label class="text-xs font-semibold text-[#53645D]">Delivery method<select id="delivery-method" name="delivery_method" required class="mt-2 w-full rounded-xl border border-[#DDD7C9] bg-[#FCFBF8] px-4 py-3 text-sm">@foreach($deliveryMethods as $method)<option value="{{ $method }}" @selected(old('delivery_method', 'seller') === $method)>{{ ['seller'=>'Seller-managed delivery','shipbubble'=>'Shipbubble courier'][$method] ?? $method }}</option>@endforeach</select></label>
                             <label id="delivery-zone-wrap" class="text-xs font-semibold text-[#53645D]">State delivery fee<select id="delivery-zone" name="delivery_zone_id" class="mt-2 w-full rounded-xl border border-[#DDD7C9] bg-[#FCFBF8] px-4 py-3 text-sm text-[#242824] outline-none focus:border-[#183E35] focus:ring-2 focus:ring-[#183E35]/10"><option value="" data-fee="0">Choose your state</option>@foreach ($zones as $zone)<option value="{{ $zone->id }}" data-state="{{ $zone->state }}" data-fee="{{ $zone->delivery_fee }}" @selected(old('delivery_zone_id', $selectedZone?->id) == $zone->id)>{{ $zone->state }} · ₦{{ number_format((float) $zone->delivery_fee, 2) }}</option>@endforeach</select></label>
                             <p id="delivery-zone-message" class="self-end rounded-xl px-3 py-2 text-xs leading-5 text-[#89928B]">Delivery fees are state-based; the city above is kept for the courier address.</p>
                             <div id="courier-quote-box" class="hidden rounded-2xl border border-[#E7E0D2] bg-[#F7F5EF] p-4 sm:col-span-2"><button id="get-courier-quotes" type="button" class="rounded-full border border-[#D9B879] bg-white px-4 py-2.5 text-sm font-semibold">Get live courier options</button><p id="courier-quote-message" class="mt-2 text-xs text-[#73776F]" role="status"></p><div id="courier-options" class="mt-3 grid gap-3"></div></div>
@@ -124,15 +124,13 @@
             };
             const setMethod = () => {
                 const courier = method?.value === 'shipbubble';
-                const pickup = method?.value === 'pickup';
-                document.getElementById('delivery-zone-wrap')?.classList.toggle('hidden', courier || pickup);
+                document.getElementById('delivery-zone-wrap')?.classList.toggle('hidden', courier);
                 document.getElementById('courier-quote-box')?.classList.toggle('hidden', !courier);
-                if (zone) zone.required = !courier && !pickup;
-                if (courier || pickup) {
+                if (zone) zone.required = !courier;
+                if (courier) {
                     document.getElementById('checkout-delivery-base').textContent = format(0);
                     document.getElementById('checkout-rush-row').classList.add('hidden');
-                    if (pickup) document.getElementById('checkout-total').textContent = format(subtotal + serviceFee);
-                    if (courier) updateCourierTotal();
+                    updateCourierTotal();
                 } else updateDeliveryAmount();
             };
             const quoteButton = document.getElementById('get-courier-quotes');
@@ -148,7 +146,7 @@
                     const data = await response.json(); if (!response.ok) throw new Error(data.message || Object.values(data.errors || {}).flat()[0] || 'Could not retrieve courier options.');
                     let total = 0; let count = 0;
                     data.groups.forEach((group) => { const section = document.createElement('fieldset'); section.className='rounded-xl border border-[#E7E0D2] bg-white p-3'; const legend=document.createElement('legend'); legend.textContent=group.seller; legend.className='px-1 text-sm font-semibold'; section.append(legend); if(group.error){const p=document.createElement('p');p.className='text-xs text-[#A34434]';p.textContent=group.error;section.append(p);} else {const select=document.createElement('select');select.name='logistics_quote_ids[]';select.required=true;select.className='w-full rounded-xl border border-[#DDD7C9] p-3 text-sm';group.options.forEach((choice,index)=>{const opt=document.createElement('option');opt.value=choice.id;opt.textContent=`${choice.courier} · ${format(choice.amount)}${choice.eta ? ' · '+choice.eta : ''}`;opt.dataset.amount=choice.amount;select.append(opt);if(index===0)total+=Number(choice.amount);});select.addEventListener('change',updateCourierTotal);section.append(select);total+=0;count++;}options.append(section);});
-                    message.textContent = count ? `Quotes expire in ${data.expires_in_minutes} minutes. Delivery is charged once per seller shipment.` : 'No eligible courier options are available. Choose seller delivery or pickup.';
+                    message.textContent = count ? `Quotes expire in ${data.expires_in_minutes} minutes. Delivery is charged once per seller shipment.` : 'No eligible courier options are available. Choose seller-managed delivery instead.';
                     if(count) updateCourierTotal();
                 } catch(error) { message.textContent=error.message; }
                 finally { quoteButton.disabled=false; }
