@@ -47,7 +47,9 @@ class ProfileSettingsController extends Controller
         ];
         $settingsPage = [
             'profile' => $profile->only($profileFields),
-            'old' => collect($profileFields)->mapWithKeys(fn (string $field): array => [$field => old($field)])->all(),
+            'old' => collect($profileFields)->mapWithKeys(fn (string $field): array => [
+                $field => old($field, data_get($profile->pending_profile_changes, $field, $profile->{$field})),
+            ])->all(),
             'pending' => $profile->pending_profile_changes,
             'updateStatus' => $profile->profile_update_status,
             'reviewNotes' => $profile->profile_update_notes,
