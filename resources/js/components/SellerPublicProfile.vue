@@ -118,8 +118,8 @@ async function toggleWishlist(listing) {
 
         <section class="mx-auto max-w-7xl px-5 pb-8 pt-7 sm:px-8 sm:pt-10">
             <div class="relative isolate overflow-hidden rounded-[2rem] border border-[#E7E0D2] bg-[#183E35] text-white">
-                <img v-if="page.bannerUrl && !bannerUnavailable" :src="page.bannerUrl" :alt="page.name + ' banner'" class="absolute inset-y-0 right-0 -z-20 h-full w-full object-cover opacity-60 sm:w-[62%]" @error="bannerUnavailable = true">
-                <div class="absolute inset-0 -z-10 bg-gradient-to-r from-[#12352E] via-[#183E35]/95 to-[#183E35]/40"></div>
+                <img v-if="page.bannerUrl && !bannerUnavailable" :src="page.bannerUrl" :alt="page.name + ' banner'" class="absolute inset-y-0 right-0 -z-20 h-full w-full object-cover opacity-25 sm:w-[48%]" @error="bannerUnavailable = true">
+                <div class="absolute inset-0 -z-10 bg-gradient-to-r from-[#12352E] via-[#183E35]/95 to-[#183E35]/65"></div>
                 <div class="relative flex min-h-72 flex-col justify-end gap-6 p-6 sm:min-h-80 sm:flex-row sm:items-end sm:justify-between sm:p-10">
                     <div class="flex items-end gap-4 sm:gap-6">
                         <img v-if="page.logoUrl && !logoUnavailable" :src="page.logoUrl" :alt="`${page.name} business logo`" class="size-20 rounded-2xl border border-white/30 bg-white object-contain p-1 shadow-lg sm:size-24" @error="logoUnavailable = true">
@@ -128,8 +128,8 @@ async function toggleWishlist(listing) {
                     </div>
                     <div class="flex flex-wrap gap-2 sm:pb-1">
                         <button type="button" class="inline-flex w-fit items-center justify-center rounded-full border border-white/30 bg-white/10 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/15" @click="shareProfile">Share profile ↗</button>
-                        <button v-if="page.isCustomer" type="button" class="inline-flex w-fit items-center justify-center gap-2 rounded-full bg-[#D9B879] px-5 py-3 text-sm font-semibold text-[#183E35] transition hover:bg-[#E7C98F] disabled:cursor-wait disabled:opacity-70" :disabled="isUpdatingFollow" :aria-pressed="isFollowing" @click="toggleFollow">{{ isUpdatingFollow ? 'Updating…' : isFollowing ? 'Following ✓' : 'Follow seller +' }}</button>
-                        <div v-else class="flex gap-2"><a :href="page.loginUrl" class="inline-flex w-fit items-center justify-center rounded-full bg-[#D9B879] px-5 py-3 text-sm font-semibold text-[#183E35] transition hover:bg-[#E7C98F]">Sign in to follow</a><a :href="page.registerUrl" class="hidden rounded-full border border-white/35 px-5 py-3 text-sm font-semibold text-white hover:bg-white/10 sm:inline-flex">Join Giftmi</a></div>
+                        <button v-if="page.isCustomer && !page.isOwnProfile" type="button" class="inline-flex w-fit items-center justify-center gap-2 rounded-full bg-[#D9B879] px-5 py-3 text-sm font-semibold text-[#183E35] transition hover:bg-[#E7C98F] disabled:cursor-wait disabled:opacity-70" :disabled="isUpdatingFollow" :aria-pressed="isFollowing" @click="toggleFollow">{{ isUpdatingFollow ? 'Updating…' : isFollowing ? 'Following ✓' : 'Follow seller +' }}</button>
+                        <div v-else-if="!page.isCustomer" class="flex gap-2"><a :href="page.loginUrl" class="inline-flex w-fit items-center justify-center rounded-full bg-[#D9B879] px-5 py-3 text-sm font-semibold text-[#183E35] transition hover:bg-[#E7C98F]">Sign in to follow</a><a :href="page.registerUrl" class="hidden rounded-full border border-white/35 px-5 py-3 text-sm font-semibold text-white hover:bg-white/10 sm:inline-flex">Join Giftmi</a></div>
                     </div>
                 </div>
             </div>

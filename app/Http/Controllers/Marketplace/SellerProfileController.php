@@ -88,7 +88,8 @@ class SellerProfileController extends Controller
             $listings = $listings->reject(fn (MarketplaceListing $listing): bool => $listing->seller_profile_id === $sellerProfile->id)->values();
         }
         $isCustomer = $customer?->canShop() ?? false;
-        $isFollowing = $isCustomer && $customer->followedSellers()->whereKey($sellerProfile->id)->exists();
+        $isOwnProfile = $customer?->sellerProfile?->is($sellerProfile) ?? false;
+        $isFollowing = $isCustomer && ! $isOwnProfile && $customer->followedSellers()->whereKey($sellerProfile->id)->exists();
         $wishlistedListingIds = $isCustomer
             ? ($customer->customerWishlist?->items()->pluck('marketplace_listing_id')->map(fn ($id): int => (int) $id)->all() ?? [])
             : [];
@@ -107,6 +108,7 @@ class SellerProfileController extends Controller
                 'bannerUrl' => $sellerProfile->business_banner_path ? route('marketplace.sellers.asset', [$sellerProfile, 'banner']) : null,
                 'listingCount' => $listings->count(),
                 'isCustomer' => $isCustomer,
+                'isOwnProfile' => $isOwnProfile,
                 'isFollowing' => $isFollowing,
                 'followUrl' => route('customer.sellers.follow', $sellerProfile),
                 'unfollowUrl' => route('customer.sellers.unfollow', $sellerProfile),
