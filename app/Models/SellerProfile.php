@@ -47,6 +47,14 @@ class SellerProfile extends Model
         return 'public_slug';
     }
 
+    public function getRouteKey(): mixed
+    {
+        // Some listing queries intentionally load only id and business_name.
+        // Keep those projections usable while still generating the canonical slug URL.
+        return $this->public_slug
+            ?: ((Str::slug($this->business_name ?? '') ?: 'seller').'-'.$this->getKey());
+    }
+
     public function resolveRouteBinding($value, $field = null): ?self
     {
         $field ??= $this->getRouteKeyName();
